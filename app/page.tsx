@@ -497,26 +497,24 @@ export default function Home() {
             }`}
           >
             {/* Column 1 (صدقة جارية - renders on right in RTL) */}
-            <div className="flex items-center justify-center px-1">
-              <button
-                type="button"
-                onClick={() => setSadaqahQrOpen(true)}
-                className="flex flex-col items-center text-center px-3 py-2 rounded-2xl bg-gradient-to-b from-white/15 via-white/[0.03] to-transparent hover:from-white/20 hover:via-white/10 backdrop-blur-[2px] border border-white/25 hover:border-[#D4AF85]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] cursor-pointer group active:scale-95 transition-all"
-              >
-                <div className="relative w-10 h-10 rounded-full bg-transparent border border-[#D4AF85]/55 flex items-center justify-center text-[#D4AF85] mb-1">
-                  <HeartHandshake className="w-5 h-5 text-[#D4AF85]" />
-                  <span className="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-[#D4AF85] text-[#050B14] flex items-center justify-center shadow">
-                    <QrCode className="w-2.5 h-2.5" />
-                  </span>
-                </div>
-                <span className="text-xs font-extrabold bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] bg-clip-text text-transparent">
-                  صدقة جارية
+            <button
+              type="button"
+              onClick={() => setSadaqahQrOpen(true)}
+              className="flex flex-col items-center text-center px-1 cursor-pointer group active:scale-95 transition-transform animate-gold-glow"
+            >
+              <div className="relative w-11 h-11 rounded-full bg-[#0D1A2D] backdrop-blur-md border border-[#D4AF85]/70 flex items-center justify-center text-[#FFE8B8] mb-1.5 shadow-sm">
+                <HeartHandshake className="w-5 h-5 text-[#FFE8B8]" />
+                <span className="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-[#D4AF85] text-[#050B14] flex items-center justify-center shadow">
+                  <QrCode className="w-2.5 h-2.5" />
                 </span>
-                <span className="text-[10px] text-[#FFE8B8]/85 flex items-center gap-1">
-                  <span>تبرع عبر QR</span>
-                </span>
-              </button>
-            </div>
+              </div>
+              <span className="text-xs font-extrabold bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] bg-clip-text text-transparent">
+                صدقة جارية
+              </span>
+              <span className="text-[10px] text-[#FFE8B8]/85 flex items-center gap-1">
+                <span>تبرع عبر QR</span>
+              </span>
+            </button>
 
             {/* Column 2 (علم ونور - renders in center) with vertical dividers */}
             <div className="flex flex-col items-center text-center px-1 border-r border-l border-[#1E3A63]/60">
@@ -802,13 +800,13 @@ export default function Home() {
                     type="button"
                     key={item.title}
                     onClick={item.onClick}
-                    className="flex min-w-0 flex-row items-center gap-2 lg:gap-3 text-right justify-self-center px-3 py-1.5 lg:px-5 lg:py-2 rounded-full bg-gradient-to-b from-white/15 via-white/[0.03] to-transparent hover:from-white/20 hover:via-white/10 backdrop-blur-[2px] border border-white/25 hover:border-[#D4AF85]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] cursor-pointer group hover:scale-105 active:scale-95 transition-all duration-300"
+                    className="flex min-w-0 flex-row items-center gap-2 lg:gap-3 text-right justify-center cursor-pointer group hover:scale-105 active:scale-95 transition-transform animate-gold-glow"
                   >
-                    <span className="relative flex h-8 w-8 lg:h-10 lg:w-10 shrink-0 items-center justify-center rounded-full bg-transparent border border-[#D4AF85]/55 text-[#D4AF85]">
-                      <item.icon className="h-4 w-4 lg:h-5 lg:w-5 text-[#D4AF85]" />
+                    <span className="flex h-9 w-9 lg:h-11 lg:w-11 shrink-0 items-center justify-center rounded-xl bg-black/45 backdrop-blur-md border border-[#D4AF85]/70 text-[#FFE8B8]">
+                      <item.icon className="h-4 w-4 lg:h-5 lg:w-5 text-[#FFE8B8]" />
                     </span>
                     <span className="flex flex-col gap-0.5">
-                      <span className="text-xs sm:text-sm lg:text-base font-extrabold bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] bg-clip-text text-transparent drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] whitespace-nowrap">
+                      <span className="text-xs sm:text-sm lg:text-base font-extrabold bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] bg-clip-text text-transparent whitespace-nowrap">
                         {item.title}
                       </span>
                       <span className="text-[10px] sm:text-[11px] lg:text-xs text-[#FFE8B8]/85 font-semibold whitespace-nowrap flex items-center gap-1">
