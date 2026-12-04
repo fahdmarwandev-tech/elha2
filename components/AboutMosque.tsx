@@ -44,12 +44,21 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
       mobileImage: "/facilities/portrait/prayer-hall.jpg?v=2",
     },
     {
+      title: "المنارتان الشامختان وصرح الجامع",
+      desc: "للجامع منارتان شامختان تعانقان أفق السماء على علو 24 متراً، مزخرفتان بنقوش إسلامية أصيلة ومضاءتان من الداخل لتشعّا بهاءً ووقاراً في سماء الموالح. ويتقدمهما صرح الجامع الذي يتسع لـ 300 مصلي وتزينه ثلاث ثريات بقطر مترين، مع ثلاثة أبواب خارجية رئيسية مزخرفة إسلامياً تمتاز بالثقل والمتانة، وبابين داخليين يفصلان الصحن عن الصرح.",
+      tag: "معلم معماري شامخ",
+      icon: Compass,
+      image: "/facilities/minarets.jpg?v=1",
+      mobileImage: "/facilities/portrait/minarets.jpg?v=1",
+      textPosition: "bottom" as const,
+    },
+    {
       title: "مصلى النساء الموسع",
       desc: "أعيدت توسعته عام 2014م ليتكون من 3 قاعات للصلاة (قاعتان أرضيتان وقاعة علوية) تتسع لـ 180 مصلية، وقاعة مخصصة للنساء ذوات الأعذار الشرعية، مع 6 دورات مياه مكيّفة و7 مغاسل للوضوء، وربط مرئي وصوتي مباشر بالمحراب.",
       tag: "خصوصية وراحة",
       icon: Users,
-      image: "/facilities/facade-canopy.jpg?v=2",
-      mobileImage: "/facilities/portrait/women.jpg?v=2",
+      image: "/facilities/women-hall.jpg?v=1",
+      mobileImage: "/facilities/portrait/women-hall.jpg?v=1",
     },
     {
       title: "مبنى المجلس العام",
@@ -354,13 +363,13 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
                 top: 0,
                 zIndex: idx + 10,
               }}
-              className={`relative w-full h-screen min-h-[620px] overflow-hidden border-t border-[#D4AF85]/35 shadow-[0_-30px_70px_rgba(0,0,0,0.95)] ${
+              className={`relative w-full h-screen min-h-[620px] [@media(max-height:520px)]:min-h-[100dvh] overflow-hidden border-t border-[#D4AF85]/35 shadow-[0_-30px_70px_rgba(0,0,0,0.95)] ${
                 idx !== facilities.length - 1 ? "mb-[35vh] sm:mb-[45vh]" : "mb-0"
               } will-change-transform bg-black flex flex-col justify-between`}
             >
               {/* Full Bleed Background Image - Responsive: Portrait on Mobile (< 768px), Landscape on Desktop */}
               <picture className="absolute inset-0 w-full h-full pointer-events-none select-none">
-                <source media="(max-width: 768px)" srcSet={fac.mobileImage || fac.image} />
+                <source media="(max-width: 768px) and (orientation: portrait)" srcSet={fac.mobileImage || fac.image} />
                 <img
                   src={fac.image}
                   alt={fac.title}
@@ -418,6 +427,129 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
 
       {/* Bottom Future Projects & Conclusion Container (Constrained width) */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 pt-20 sm:pt-28 pb-16 sm:pb-24 space-y-16 sm:space-y-20 relative z-10 text-right">
+        {/* Additional Details from Construction Booklet (Scroll Fade-In) */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.08 }}
+          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-6 will-change-[opacity,transform]"
+        >
+          <div className="space-y-2">
+            <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-[#0A1628] text-[#D4AF85] border border-[#1E3A63] inline-block">
+              تفاصيل موثقة
+            </span>
+            <div>
+              <h3 className="text-2xl sm:text-3xl font-black font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent inline-block px-3 pt-1 pb-3 leading-[1.45]">
+                تفاصيل إضافية من مسيرة البناء والتعمير
+              </h3>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* 1. Mosque Building Details */}
+            <div className="bg-gradient-to-b from-[#0D1A2D] to-[#070F1E] border border-[#1E3A63]/80 rounded-3xl p-6 space-y-3 shadow-lg">
+              <h4 className="text-lg font-bold font-aref text-[#FFF2D2]">
+                تفاصيل إضافية في مبنى الجامع
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm text-[#FAF7F0]/90 leading-relaxed">
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>المساحة المبنية للجامع: <strong className="text-[#FFE8B8]">900 م²</strong> (بدون المظلة الخارجية).</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>يضم الجامع <strong className="text-[#FFE8B8]">6 ثريات</strong>، أكبرها بقطر 3 أمتار تتوسط الصحن الداخلي.</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* 2. Women's Prayer Hall Details */}
+            <div className="bg-gradient-to-b from-[#0D1A2D] to-[#070F1E] border border-[#1E3A63]/80 rounded-3xl p-6 space-y-3 shadow-lg">
+              <h4 className="text-lg font-bold font-aref text-[#FFF2D2]">
+                تفاصيل إضافية في مصلى النساء
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm text-[#FAF7F0]/90 leading-relaxed">
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>السعة الأولى عند التأسيس: <strong className="text-[#FFE8B8]">80 مصلية</strong> تتوسطه ثريا بقطر مترين قبل توسعة عام 2014م.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>المساحة الكلية لمصلى النساء: <strong className="text-[#FFE8B8]">130 م²</strong>.</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* 3. General Majlis Construction Stages */}
+            <div className="bg-gradient-to-b from-[#0D1A2D] to-[#070F1E] border border-[#1E3A63]/80 rounded-3xl p-6 space-y-3 shadow-lg">
+              <h4 className="text-lg font-bold font-aref text-[#FFF2D2]">
+                مراحل بناء المجلس العام (2009–2024)
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm text-[#FAF7F0]/90 leading-relaxed">
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>بدأ العمل في بداية عام 2009م واستمر حتى منتصف عام 2011م.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>توقف المشروع لمدة 4 سنوات لعدم توفر السيولة المالية وانشغال الإدارة بتوسعة مصلى النساء ومبنى الإدارة.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>استُؤنف البناء في منتصف عام 2015م، ثم أُنجز العمل الداخلي من بداية 2023م حتى فبراير 2024م.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>تخصيص جزء من الدور العلوي لسكن موظفي الجامع ومعلمي القرآن الكريم، والجزء الآخر سكناً داخلياً للطلبة.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>تجهيز مطبخ المجلس بالثلاجات والطباخة إلى جانب فرن الحلوى العمانية الساخنة.</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* 4. Admin Office Details */}
+            <div className="bg-gradient-to-b from-[#0D1A2D] to-[#070F1E] border border-[#1E3A63]/80 rounded-3xl p-6 space-y-3 shadow-lg">
+              <h4 className="text-lg font-bold font-aref text-[#FFF2D2]">
+                تفاصيل مبنى مكتب الإدارة
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm text-[#FAF7F0]/90 leading-relaxed">
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span><strong className="text-[#FFE8B8]">الدور تحت الأرض:</strong> سكن عمال الجامع والمستودعات.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span><strong className="text-[#FFE8B8]">الدور العلوي:</strong> المكتب العام ومكتب آخر صغير مع دورة مياه ومغسلة لليدين.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>حفظ ملفات الجامع واتفاقيات العمل منذ التأسيس، وتقديم الإيجاز لمختلف الزوار والشخصيات.</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* 5. Commercial Shops & Religious Celebrations */}
+            <div className="md:col-span-2 bg-gradient-to-b from-[#0D1A2D] to-[#070F1E] border border-[#1E3A63]/80 rounded-3xl p-6 space-y-3 shadow-lg">
+              <h4 className="text-lg font-bold font-aref text-[#FFF2D2]">
+                المحلات التجارية والاحتفالات الدينية
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm text-[#FAF7F0]/90 leading-relaxed">
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>تُعد <strong className="text-[#FFE8B8]">المحلات التجارية</strong> من المكونات الأساسية لمرافق الجامع الوقفية الداعمة لمسيرته.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
+                  <span>تُقام بالجامع الصلوات الخمس المفروضة، إلى جانب إقامة مختلف الاحتفالات بالمناسبات الدينية خلال العام.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </motion.div>
+
         {/* Future Projects Banner (Scroll Fade-In) */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}

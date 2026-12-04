@@ -11,6 +11,7 @@ import {
   MapPin,
   Menu,
   Phone,
+  QrCode,
   RotateCcw,
   User,
   Users,
@@ -61,6 +62,7 @@ export default function Home() {
   const [videoEnded, setVideoEnded] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sadaqahQrOpen, setSadaqahQrOpen] = useState(false);
   const [videoLoaded, setVideoLoaded] = useState(false);
   const videoLoadedRef = useRef(false);
   const [desktopHqLoaded, setDesktopHqLoaded] = useState(false);
@@ -148,10 +150,14 @@ export default function Home() {
     setVideoEnded(true);
   };
 
+  const isMobilePortrait = () => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth < 1024 && !window.matchMedia("(orientation: landscape)").matches;
+  };
+
   const handleReplay = () => {
     setVideoEnded(false);
-    const isMobile = typeof window !== "undefined" && window.innerWidth < 1024;
-    if (isMobile) {
+    if (isMobilePortrait()) {
       if (mobileVideoRef.current) {
         mobileVideoRef.current.currentTime = 0;
         mobileVideoRef.current.play().catch(() => {});
@@ -229,11 +235,12 @@ export default function Home() {
       // Preload the guaranteed last frames
       const imgMobileLast = new Image();
       imgMobileLast.src = "/mobile_last_frame.jpg";
+      const imgMobileLandscapeLast = new Image();
+      imgMobileLandscapeLast.src = "/mobile_landscape_last_frame.jpg?v=1";
       const imgDesktopLast = new Image();
       imgDesktopLast.src = "/landing_last_frame.jpg";
 
-      const isMobile = window.innerWidth < 1024;
-      if (isMobile) {
+      if (isMobilePortrait()) {
         if (mobileVideoRef.current) {
           mobileVideoRef.current.play().catch(() => {
             setVideoLoaded(true);
@@ -249,13 +256,30 @@ export default function Home() {
         }
       }
 
+      const landscapeQuery = window.matchMedia("(orientation: landscape)");
+      const handleOrientationChange = () => {
+        if (isMobilePortrait()) {
+          if (mobileVideoRef.current && mobileVideoRef.current.paused && !videoEnded) {
+            mobileVideoRef.current.play().catch(() => {});
+          }
+        } else {
+          if (desktopVideoRef.current && desktopVideoRef.current.paused && !videoEnded) {
+            desktopVideoRef.current.play().catch(() => {});
+          }
+        }
+      };
+      landscapeQuery.addEventListener("change", handleOrientationChange);
+
       // Safety watchdog: ensure UI and last frame always show within 4.5s
       const timer = setTimeout(() => {
         setVideoLoaded(true);
         setVideoEnded(true);
       }, 4500);
 
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        landscapeQuery.removeEventListener("change", handleOrientationChange);
+      };
     }
   }, []);
 
@@ -290,11 +314,11 @@ export default function Home() {
   return (
     <>
       {/* =========================================================================
-          MOBILE VIEW (< 1024px / block lg:hidden)
+          MOBILE PORTRAIT VIEW (< 1024px & portrait / block lg:hidden landscape:hidden)
           Full-screen edge-to-edge. Video plays in background and halts on last frame.
           Navbar is an overlay directly in the video frame at the top.
           ========================================================================= */}
-      <div className="block lg:hidden min-h-screen bg-[#050A14] relative overflow-x-clip text-right">
+      <div className="block lg:hidden landscape:hidden min-h-screen bg-[#050A14] relative overflow-x-clip text-right">
         {/* Fullscreen Mobile Hero Container */}
         <section className="relative min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-black">
           {/* Background Video: Edge to edge, plays on load and halts on last frame */}
@@ -473,12 +497,25 @@ export default function Home() {
             }`}
           >
             {/* Column 1 (صدقة جارية - renders on right in RTL) */}
-            <div className="flex flex-col items-center text-center px-1">
-              <div className="w-11 h-11 rounded-full bg-[#0D1A2D] backdrop-blur-md border border-[#1E3A63] flex items-center justify-center text-[#D4AF85] mb-1.5 shadow-sm">
-                <HeartHandshake className="w-5 h-5 text-[#D4AF85]" />
-              </div>
-              <span className="text-xs font-bold text-[#FAF7F0]">صدقة جارية</span>
-              <span className="text-[10px] text-[#8EA3BF]">لأجر مستدام</span>
+            <div className="flex items-center justify-center px-1">
+              <button
+                type="button"
+                onClick={() => setSadaqahQrOpen(true)}
+                className="flex flex-col items-center text-center px-3 py-2 rounded-2xl bg-gradient-to-b from-white/15 via-white/[0.03] to-transparent hover:from-white/20 hover:via-white/10 backdrop-blur-[2px] border border-white/25 hover:border-[#D4AF85]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] cursor-pointer group active:scale-95 transition-all"
+              >
+                <div className="relative w-10 h-10 rounded-full bg-transparent border border-[#D4AF85]/55 flex items-center justify-center text-[#D4AF85] mb-1">
+                  <HeartHandshake className="w-5 h-5 text-[#D4AF85]" />
+                  <span className="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-[#D4AF85] text-[#050B14] flex items-center justify-center shadow">
+                    <QrCode className="w-2.5 h-2.5" />
+                  </span>
+                </div>
+                <span className="text-xs font-extrabold bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] bg-clip-text text-transparent">
+                  صدقة جارية
+                </span>
+                <span className="text-[10px] text-[#FFE8B8]/85 flex items-center gap-1">
+                  <span>تبرع عبر QR</span>
+                </span>
+              </button>
             </div>
 
             {/* Column 2 (علم ونور - renders in center) with vertical dividers */}
@@ -567,15 +604,15 @@ export default function Home() {
       </div>
 
       {/* =========================================================================
-          DESKTOP / LAPTOP VIEW (>= 1024px / hidden lg:flex)
+          DESKTOP / LAPTOP & PHONE LANDSCAPE VIEW (>= 1024px or landscape / hidden lg:flex landscape:flex)
           - NO FRAME: Website is 100% full screen edge-to-edge.
           - Video starts at the absolute top (0px) filling the full viewport.
           - Navbar is directly INSIDE the video frame at the top.
           - When video ends, it pauses on the last frame, and the text fades in.
           ========================================================================= */}
-      <main className="hidden lg:flex flex-col w-full min-h-screen bg-[#050A14] text-[#FAF7F0] overflow-x-clip">
+      <main className="hidden lg:flex landscape:flex flex-col w-full min-h-screen bg-[#050A14] text-[#FAF7F0] overflow-x-clip">
         {/* Fullscreen Edge-to-Edge Hero Section */}
-        <section className="relative w-full min-h-screen flex flex-col justify-between overflow-hidden bg-black">
+        <section className="relative w-full min-h-[100dvh] lg:min-h-screen [@media(max-height:520px)]:h-[100dvh] [@media(max-height:520px)]:min-h-0 flex flex-col justify-between overflow-hidden bg-black">
           {/* Background Video: Edge-to-edge starting at the absolute top (0px) */}
           <div className="absolute inset-0 z-0 overflow-hidden">
             <video
@@ -598,13 +635,21 @@ export default function Home() {
             </video>
 
             {/* Guaranteed Last Frame Poster (fades in once video reaches the end, ensuring it is always on the last frame) */}
-            <img
-              src="/landing_last_frame.jpg"
-              alt=""
-              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ease-out pointer-events-none ${
+            <picture
+              className={`absolute inset-0 h-full w-full transition-opacity duration-700 ease-out pointer-events-none ${
                 videoEnded ? "opacity-100" : "opacity-0"
               }`}
-            />
+            >
+              <source
+                media="(max-height: 520px) and (orientation: landscape)"
+                srcSet="/mobile_landscape_last_frame.jpg?v=1"
+              />
+              <img
+                src="/landing_last_frame.jpg"
+                alt=""
+                className="h-full w-full object-cover object-center [@media(max-height:520px)]:object-[center_55%]"
+              />
+            </picture>
 
             {/* Progressive First Frame Placeholder: Blurry LQ -> Smoothly fades to crisp HQ -> Smoothly dissolves into Video */}
             <div
@@ -642,7 +687,7 @@ export default function Home() {
           {!videoEnded && (
             <button
               onClick={handleSkip}
-              className="absolute top-6 left-6 z-40 px-4 py-2 rounded-full bg-[#0A1628]/85 hover:bg-[#122849] text-[#FAF7F0] hover:text-[#FFF2D2] text-xs font-semibold backdrop-blur-md border border-[#1E3A63] transition-all flex items-center gap-2 shadow-xl active:scale-95"
+              className="absolute top-6 [@media(max-height:520px)]:top-3 left-[max(1.5rem,env(safe-area-inset-left))] z-40 px-4 py-2 rounded-full bg-[#0A1628]/85 hover:bg-[#122849] text-[#FAF7F0] hover:text-[#FFF2D2] text-xs font-semibold backdrop-blur-md border border-[#1E3A63] transition-all flex items-center gap-2 shadow-xl active:scale-95"
             >
               <span>تخطي</span>
               <ArrowLeft className="w-3.5 h-3.5 text-[#D4AF85]" />
@@ -651,13 +696,13 @@ export default function Home() {
 
           {/* Desktop Navigation Bar: 3-column split across the whole width */}
           <header
-            className={`fixed top-0 inset-x-0 z-30 w-full px-6 sm:px-10 lg:px-14 py-4 transition-opacity duration-700 ease-in-out ${
+            className={`fixed top-0 inset-x-0 z-30 w-full pl-[max(3.75rem,env(safe-area-inset-left))] pr-[max(3.75rem,env(safe-area-inset-right))] lg:px-14 py-4 [@media(max-height:520px)]:py-1.5 [@media(max-height:520px)]:bg-gradient-to-b [@media(max-height:520px)]:from-[#040914]/75 [@media(max-height:520px)]:via-[#040914]/30 [@media(max-height:520px)]:to-transparent transition-opacity duration-700 ease-in-out ${
               videoEnded ? "opacity-100" : "opacity-0 pointer-events-none"
             } ${
               scrollFactor >= 0.98 ? "pointer-events-none" : ""
             }`}
           >
-            <div className="w-full grid grid-cols-3 items-center min-h-[96px]">
+            <div className="w-full grid grid-cols-3 items-center min-h-[96px] [@media(max-height:520px)]:min-h-0">
               {/* 1. Right: المجلس */}
               <div
                 style={{
@@ -668,7 +713,7 @@ export default function Home() {
               >
                 <Link
                   href="/booking"
-                  className="py-2 px-4 text-xl lg:text-2xl font-sans font-black text-white/95 transition-all drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] whitespace-nowrap group"
+                  className="py-2 [@media(max-height:520px)]:py-1 px-2 sm:px-4 text-base sm:text-lg lg:text-2xl font-sans font-black text-white/95 transition-all drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] whitespace-nowrap group"
                 >
                   <span className="transition-all duration-200 group-hover:bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] group-hover:bg-clip-text group-hover:text-transparent">
                     المجلس
@@ -690,11 +735,11 @@ export default function Home() {
                   <img
                     src="/logo-gold.png"
                     alt="جامع الحق"
-                    className="h-28 sm:h-32 lg:h-36 xl:h-40 w-auto max-h-[110px] lg:max-h-[135px] xl:max-h-[145px] object-contain drop-shadow-[0_4px_28px_rgba(212,175,133,0.65)] group-hover:scale-105 transition-all duration-300"
+                    className="h-28 sm:h-32 lg:h-36 xl:h-40 w-auto max-h-[110px] lg:max-h-[135px] xl:max-h-[145px] [@media(max-height:520px)]:h-14 [@media(max-height:520px)]:max-h-[56px] object-contain drop-shadow-[0_4px_28px_rgba(212,175,133,0.65)] group-hover:scale-105 transition-all duration-300"
                   />
                   {/* Location Tag */}
-                  <div className="flex items-center justify-center gap-1.5 mt-1 text-xs lg:text-sm font-bold whitespace-nowrap bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#C59B63_100%)] bg-clip-text text-transparent drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-                    <MapPin className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-[#D4AF85] shrink-0" />
+                  <div className="flex items-center justify-center gap-1.5 mt-1 [@media(max-height:520px)]:mt-0 text-xs [@media(max-height:520px)]:text-[10px] lg:text-sm font-bold whitespace-nowrap bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#C59B63_100%)] bg-clip-text text-transparent drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+                    <MapPin className="w-3.5 h-3.5 [@media(max-height:520px)]:w-2.5 [@media(max-height:520px)]:h-2.5 lg:w-4 lg:h-4 text-[#D4AF85] shrink-0" />
                     <span>الموالح الجنوبية - السيب</span>
                   </div>
                 </Link>
@@ -710,7 +755,7 @@ export default function Home() {
               >
                 <Link
                   href="/videos"
-                  className="py-2 px-4 text-xl lg:text-2xl font-sans font-black text-white/95 hover:text-[#FFF2D2] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)] whitespace-nowrap group"
+                  className="py-2 [@media(max-height:520px)]:py-1 px-2 sm:px-4 text-base sm:text-lg lg:text-2xl font-sans font-black text-white/95 hover:text-[#FFF2D2] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)] whitespace-nowrap group"
                 >
                   <span className="transition-all duration-200 group-hover:bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] group-hover:bg-clip-text group-hover:text-transparent">
                     الخطب والدروس
@@ -722,7 +767,7 @@ export default function Home() {
 
           {/* Desktop Hero Content: INSIDE the video frame on the right side */}
           <div
-            className={`relative z-20 ml-auto flex flex-1 w-[55%] min-h-screen flex-col justify-center pr-8 lg:pr-14 pl-10 pt-28 pb-24 transition-all duration-1000 ease-out ${
+            className={`relative z-20 ml-auto flex flex-1 w-[55%] min-h-[100dvh] lg:min-h-screen [@media(max-height:520px)]:min-h-0 flex-col justify-center pr-[max(3.75rem,env(safe-area-inset-right))] lg:pr-14 pl-10 pt-28 pb-24 [@media(max-height:520px)]:pt-12 [@media(max-height:520px)]:pb-10 transition-all duration-1000 ease-out ${
               videoEnded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
             }`}
           >
@@ -731,7 +776,7 @@ export default function Home() {
               <a
                 href="#about"
                 onClick={(e) => scrollToAbout(e, false)}
-                className="relative group inline-flex min-h-12 py-2.5 items-center justify-center rounded-full bg-[linear-gradient(to_left,#050B14_0%,#0A1628_30%,#122849_65%,#1E447B_100%)] hover:bg-[linear-gradient(to_left,#081120_0%,#0E203A_30%,#183561_65%,#265394_100%)] px-8 text-xl lg:text-2xl border border-[#D4AF85]/80 hover:border-[#FFF0C8] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.85),0_0_20px_rgba(212,175,133,0.35),inset_0_1px_2px_rgba(255,255,255,0.25)] hover:shadow-[0_16px_40px_-4px_rgba(0,0,0,0.95),0_0_28px_rgba(212,175,133,0.55)] hover:scale-[1.03] active:scale-[0.98] transition-all duration-300 cursor-pointer tracking-wide"
+                className="relative group inline-flex min-h-10 lg:min-h-12 py-2 lg:py-2.5 [@media(max-height:520px)]:min-h-9 [@media(max-height:520px)]:py-1.5 [@media(max-height:520px)]:px-5 [@media(max-height:520px)]:text-sm items-center justify-center rounded-full bg-[linear-gradient(to_left,#050B14_0%,#0A1628_30%,#122849_65%,#1E447B_100%)] hover:bg-[linear-gradient(to_left,#081120_0%,#0E203A_30%,#183561_65%,#265394_100%)] px-6 lg:px-8 text-base sm:text-lg lg:text-2xl border border-[#D4AF85]/80 hover:border-[#FFF0C8] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.85),0_0_20px_rgba(212,175,133,0.35),inset_0_1px_2px_rgba(255,255,255,0.25)] hover:shadow-[0_16px_40px_-4px_rgba(0,0,0,0.95),0_0_28px_rgba(212,175,133,0.55)] hover:scale-[1.03] active:scale-[0.98] transition-all duration-300 cursor-pointer tracking-wide"
               >
                 <span className="relative z-10 bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] bg-clip-text text-transparent font-extrabold drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
                   عن المسجد
@@ -742,33 +787,55 @@ export default function Home() {
 
           {/* 3 Bottom Feature Badges: Balanced full-width strip anchored across the bottom of the hero */}
           <div
-            className={`absolute bottom-6 sm:bottom-8 inset-x-0 z-20 w-full px-6 lg:px-14 pointer-events-auto transition-all duration-1000 ease-out ${
+            className={`absolute bottom-6 sm:bottom-8 [@media(max-height:520px)]:bottom-3 inset-x-0 z-20 w-full pl-[max(3.75rem,env(safe-area-inset-left))] pr-[max(3.75rem,env(safe-area-inset-right))] lg:px-14 pointer-events-auto transition-all duration-1000 ease-out ${
               videoEnded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
             }`}
           >
-            <div className="grid w-full grid-cols-3 gap-6 max-w-5xl mx-auto">
+            <div className="grid w-full grid-cols-3 gap-3 lg:gap-6 max-w-5xl mx-auto">
               {[
-                { icon: HeartHandshake, title: "صدقة جارية", detail: "الأجر المستدام" },
+                { icon: HeartHandshake, title: "صدقة جارية", detail: "الأجر المستدام", onClick: () => setSadaqahQrOpen(true) },
                 { icon: BookOpen, title: "علم ونور", detail: "لبناء جيل واعٍ" },
                 { icon: Users, title: "مجتمع متعاون", detail: "معًا نصنع الأثر" },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="flex min-w-0 flex-col items-center gap-3 text-center sm:flex-row sm:text-right justify-center"
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-black/45 backdrop-blur-md border border-white/10 text-[#D4AF85] shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
-                    <item.icon className="h-5 w-5 text-[#D4AF85]" />
-                  </span>
-                  <span className="flex flex-col gap-0.5">
-                    <span className="text-sm lg:text-base font-bold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)] whitespace-nowrap">
-                      {item.title}
+              ].map((item) =>
+                item.onClick ? (
+                  <button
+                    type="button"
+                    key={item.title}
+                    onClick={item.onClick}
+                    className="flex min-w-0 flex-row items-center gap-2 lg:gap-3 text-right justify-self-center px-3 py-1.5 lg:px-5 lg:py-2 rounded-full bg-gradient-to-b from-white/15 via-white/[0.03] to-transparent hover:from-white/20 hover:via-white/10 backdrop-blur-[2px] border border-white/25 hover:border-[#D4AF85]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] cursor-pointer group hover:scale-105 active:scale-95 transition-all duration-300"
+                  >
+                    <span className="relative flex h-8 w-8 lg:h-10 lg:w-10 shrink-0 items-center justify-center rounded-full bg-transparent border border-[#D4AF85]/55 text-[#D4AF85]">
+                      <item.icon className="h-4 w-4 lg:h-5 lg:w-5 text-[#D4AF85]" />
                     </span>
-                    <span className="text-[11px] lg:text-xs text-[#D4AF85] font-medium drop-shadow-sm whitespace-nowrap">
-                      {item.detail}
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-xs sm:text-sm lg:text-base font-extrabold bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] bg-clip-text text-transparent drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] whitespace-nowrap">
+                        {item.title}
+                      </span>
+                      <span className="text-[10px] sm:text-[11px] lg:text-xs text-[#FFE8B8]/85 font-semibold whitespace-nowrap flex items-center gap-1">
+                        <QrCode className="w-3 h-3 text-[#D4AF85] shrink-0" />
+                        <span>تبرع عبر QR</span>
+                      </span>
                     </span>
-                  </span>
-                </div>
-              ))}
+                  </button>
+                ) : (
+                  <div
+                    key={item.title}
+                    className="flex min-w-0 flex-row items-center gap-2 lg:gap-3 text-right justify-center"
+                  >
+                    <span className="flex h-9 w-9 lg:h-11 lg:w-11 shrink-0 items-center justify-center rounded-xl bg-black/45 backdrop-blur-md border border-white/10 text-[#D4AF85] shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
+                      <item.icon className="h-4 w-4 lg:h-5 lg:w-5 text-[#D4AF85]" />
+                    </span>
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-xs sm:text-sm lg:text-base font-bold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)] whitespace-nowrap">
+                        {item.title}
+                      </span>
+                      <span className="text-[10px] sm:text-[11px] lg:text-xs text-[#D4AF85] font-medium drop-shadow-sm whitespace-nowrap">
+                        {item.detail}
+                      </span>
+                    </span>
+                  </div>
+                )
+              )}
             </div>
           </div>
         </section>
@@ -888,18 +955,11 @@ export default function Home() {
                   <p className="text-xs text-[#8EA3BF] leading-relaxed mb-4">
                     شاهد واستمع إلى خطب الجمعة المباركة، والدروس والمحاضرات الدينية، والتلاوات القرآنية الخاشعة من محراب ومنبر جامع الحق.
                   </p>
-                  <div className="relative aspect-video rounded-xl overflow-hidden mb-4 border border-[#1E3A63]">
-                    <img
-                      src="/landing_last_frame.jpg"
-                      alt="المرئيات والدروس الدينية"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                      <div className="w-10 h-10 rounded-full bg-[linear-gradient(to_left,#050B14_0%,#0A1628_30%,#122849_65%,#1E447B_100%)] border border-[#D4AF85] text-[#FFF2D2] flex items-center justify-center font-bold shadow-[0_0_15px_rgba(212,175,133,0.4)]">
-                        ▶
-                      </div>
-                    </div>
-                  </div>
+                  <ul className="text-[11px] text-[#D4AF85] space-y-1.5 mb-6">
+                    <li>• خطب الجمعة المباركة والمناسبات الدينية</li>
+                    <li>• الدروس والمحاضرات العلمية والتوعوية</li>
+                    <li>• تلاوات قرآنية خاشعة من محراب الجامع</li>
+                  </ul>
                 </div>
                 <Link
                   href="/videos"
@@ -934,11 +994,11 @@ export default function Home() {
               </span>
             </div>
 
-            <div className="grid grid-cols-6 gap-4">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 lg:gap-4">
               {prayerTimes.map((prayer, i) => (
                 <div
                   key={i}
-                  className={`p-5 rounded-2xl border text-center transition-all ${
+                  className={`p-3 lg:p-5 rounded-2xl border text-center transition-all ${
                     prayer.isNext
                       ? "bg-[linear-gradient(to_left,#050B14_0%,#0A1628_30%,#122849_65%,#1E447B_100%)] text-[#FFF2D2] border-2 border-[#D4AF85] shadow-[0_10px_25px_-4px_rgba(0,0,0,0.8),0_0_15px_rgba(212,175,133,0.3)] scale-105"
                       : "bg-[#050C18] text-[#FAF7F0] border border-[#1E3A63] hover:border-[#D4AF85]/50"
@@ -951,7 +1011,7 @@ export default function Home() {
                   >
                     {prayer.name}
                   </span>
-                  <span className="text-xl font-bold font-mono tracking-tight block text-[#FAF7F0]">
+                  <span className="text-base lg:text-xl font-bold font-mono tracking-tight block text-[#FAF7F0]">
                     {prayer.time}
                   </span>
                   {prayer.isNext && (
@@ -1018,7 +1078,7 @@ export default function Home() {
 
         {/* Transparent Frosted Glass Sidebar panel matching reference layout */}
         <div
-          className={`absolute top-0 right-0 h-full w-[310px] sm:w-[380px] lg:w-[420px] bg-black/25 backdrop-blur-3xl border-l border-white/15 px-7 sm:px-9 py-8 shadow-[-16px_0_48px_rgba(0,0,0,0.5)] flex flex-col justify-between transition-transform duration-500 ease-out text-center ${
+          className={`absolute top-0 right-0 h-full w-[310px] sm:w-[380px] lg:w-[420px] bg-black/25 backdrop-blur-3xl border-l border-white/15 px-7 sm:px-9 py-8 overflow-y-auto shadow-[-16px_0_48px_rgba(0,0,0,0.5)] flex flex-col justify-between transition-transform duration-500 ease-out text-center ${
             sidebarOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -1090,7 +1150,7 @@ export default function Home() {
                 href="#about"
                 onClick={(e) => {
                   setSidebarOpen(false);
-                  scrollToAbout(e, typeof window !== "undefined" && window.innerWidth < 1024);
+                  scrollToAbout(e, isMobilePortrait());
                 }}
                 className="text-base sm:text-lg font-bold text-white/90 hover:text-[#D4AF85] transition tracking-wide drop-shadow-sm"
               >
@@ -1102,7 +1162,7 @@ export default function Home() {
                 onClick={(e) => {
                   e.preventDefault();
                   setSidebarOpen(false);
-                  const targetId = typeof window !== "undefined" && window.innerWidth < 1024 ? "prayer-times-mobile" : "prayer-times";
+                  const targetId = isMobilePortrait() ? "prayer-times-mobile" : "prayer-times";
                   const el = document.getElementById(targetId) || document.getElementById("prayer-times") || document.getElementById("prayer-times-mobile");
                   if (el) {
                     el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1119,6 +1179,51 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {/* Sadaqah Jariyah QR Code Payment Modal */}
+      {sadaqahQrOpen && (
+        <div
+          onClick={() => setSadaqahQrOpen(false)}
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-3xl bg-gradient-to-b from-[#0D1A2D] to-[#060D1A] border border-[#D4AF85]/60 p-6 sm:p-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_30px_rgba(212,175,133,0.2)]"
+          >
+            <button
+              type="button"
+              onClick={() => setSadaqahQrOpen(false)}
+              aria-label="إغلاق"
+              className="absolute top-4 left-4 h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#0A1628] border border-[#D4AF85]/40 text-[#D4AF85] mb-3">
+              <HeartHandshake className="w-6 h-6" />
+            </div>
+
+            <h3 className="text-xl font-extrabold font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent mb-1">
+              صدقة جارية
+            </h3>
+            <p className="text-xs text-[#8EA3BF] mb-4">
+              امسح رمز QR عبر تطبيق البنك للمساهمة في الصدقة الجارية لجامع الحق
+            </p>
+
+            <div className="mx-auto w-72 sm:w-80 max-w-full rounded-2xl bg-white p-3 border-2 border-[#D4AF85]/80 shadow-xl">
+              <img
+                src="/payment-qr.jpg"
+                alt="رمز QR للصدقة الجارية"
+                className="w-full aspect-square object-contain rounded-xl"
+              />
+            </div>
+
+            <p className="mt-4 text-[11px] font-semibold text-[#D4AF85]">
+              تقبّل الله منكم وجعله في ميزان حسناتكم
+            </p>
+          </div>
+        </div>
+      )}
     </>
   );
 }

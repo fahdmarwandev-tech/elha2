@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import Navbar from "@/components/Navbar";
 import MajlisShaderBackground from "@/components/MajlisShaderBackground";
 import {
@@ -116,6 +116,12 @@ export default function BookingPage() {
   // Gallery featuring the newly attached portrait facility photos (optimized for portrait cards on phone & laptop)
   const [galleryImages] = useState([
     {
+      id: "5",
+      src: "/facilities/portrait/sunset-courtyard.jpg",
+      title: "الصرح الخارجي وإطلالة الغروب الذهبي",
+      subtitle: "الساحة الرحبة والمآذن الشامخة والمظلة المعمارية المضاءة",
+    },
+    {
       id: "1",
       src: "/facilities/portrait/admin.jpg",
       title: "مدخل ومكتب الإدارة والواجهة الشامخة",
@@ -140,12 +146,6 @@ export default function BookingPage() {
       subtitle: "الأسقف المزخرفة والأعمدة المنقوشة والتجهيزات الفندقية الكاملة",
     },
     {
-      id: "5",
-      src: "/facilities/portrait/sunset-courtyard.jpg",
-      title: "الصرح الخارجي وإطلالة الغروب الذهبي",
-      subtitle: "الساحة الرحبة والمآذن الشامخة والمظلة المعمارية المضاءة",
-    },
-    {
       id: "6",
       src: "/facilities/portrait/prayer-hall.jpg",
       title: "الجامع والصحن الداخلي والثريا الكبرى",
@@ -153,13 +153,22 @@ export default function BookingPage() {
     },
     {
       id: "7",
-      src: "/facilities/portrait/women.jpg",
+      src: "/facilities/portrait/minarets.jpg?v=1",
+      desktopSrc: "/facilities/minarets.jpg?v=1",
+      title: "المنارتان الشامختان وصرح الجامع",
+      subtitle: "ترتفعان على علو 24 متراً بنقوش إسلامية أصيلة وإضاءة داخلية تشعّ فوق صرح الجامع",
+    },
+    {
+      id: "8",
+      src: "/facilities/portrait/women-hall.jpg?v=1",
+      desktopSrc: "/facilities/women-hall.jpg?v=1",
       title: "قاعة مصلى النساء الموسع",
       subtitle: "خصوصية كاملة وربط مرئي وصوتي مباشر وتجهيزات متطورة",
     },
   ]);
   const [showGallery, setShowGallery] = useState(true);
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
+  const [selectedLightboxIndex, setSelectedLightboxIndex] = useState<number | null>(null);
   const [hoveredGalleryIndex, setHoveredGalleryIndex] = useState<number | null>(null);
   const fanStageRef = useRef<HTMLDivElement | null>(null);
   const [fanProgress, setFanProgress] = useState<number>(0);
@@ -1379,10 +1388,10 @@ export default function BookingPage() {
                     const isTablet = viewportWidth >= 640 && viewportWidth < 1024;
 
                     const stepX = isMobile
-                      ? Math.min(31, Math.max(22, viewportWidth * 0.076))
+                      ? Math.min(27, Math.max(20, viewportWidth * 0.068))
                       : isTablet
-                      ? 66
-                      : 92;
+                      ? 58
+                      : 82;
                     const stepY = isMobile ? 13 : isTablet ? 23 : 26;
                     const stepRot = isMobile ? 6 : 7;
 
@@ -1420,7 +1429,7 @@ export default function BookingPage() {
                           if (isMobile && hoveredGalleryIndex !== idx) {
                             setHoveredGalleryIndex(idx);
                           } else {
-                            setSelectedLightboxImage(img.src);
+                            setSelectedLightboxIndex(idx);
                           }
                         }}
                         style={{
@@ -1464,7 +1473,7 @@ export default function BookingPage() {
                         </p>
                         <button
                           type="button"
-                          onClick={() => activeItem && setSelectedLightboxImage(activeItem.src)}
+                          onClick={() => activeItem && setSelectedLightboxIndex(activeIndex)}
                           className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-[#D4AF85] hover:text-[#FFE8B8] transition cursor-pointer"
                         >
                           <Maximize2 className="w-3.5 h-3.5" />
@@ -1861,7 +1870,16 @@ export default function BookingPage() {
         )}
       </main>
 
-      {/* Lightbox Modal */}
+      {/* Gallery Lightbox Modal with Horizontal Scroll, Swipe, Arrows & Thumbnails */}
+      {selectedLightboxIndex !== null && (
+        <LightboxModal
+          images={galleryImages}
+          initialIndex={selectedLightboxIndex}
+          onClose={() => setSelectedLightboxIndex(null)}
+        />
+      )}
+
+      {/* Single-Image Lightbox Modal (Receipts / QR) */}
       {selectedLightboxImage && (
         <div
           onClick={() => setSelectedLightboxImage(null)}
@@ -1881,6 +1899,192 @@ export default function BookingPage() {
           />
         </div>
       )}
+    </div>
+  );
+}
+
+function LightboxModal({
+  images,
+  initialIndex,
+  onClose,
+}: {
+  images: { id: string; src: string; desktopSrc?: string; title: string; subtitle: string }[];
+  initialIndex: number;
+  onClose: () => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState(initialIndex);
+
+  const scrollToIndex = (index: number, behavior: ScrollBehavior = "smooth") => {
+    const clamped = Math.max(0, Math.min(images.length - 1, index));
+    setActiveIndex(clamped);
+    const container = scrollRef.current;
+    if (!container) return;
+    const child = container.children[clamped] as HTMLElement | undefined;
+    if (child) {
+      child.scrollIntoView({ behavior, inline: "center", block: "nearest" });
+    }
+  };
+
+  useLayoutEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Position synchronously before first paint so it opens directly on the chosen image
+    scrollToIndex(initialIndex, "instant" as ScrollBehavior);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialIndex]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") scrollToIndex(activeIndex + 1);
+      else if (e.key === "ArrowRight") scrollToIndex(activeIndex - 1);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex]);
+
+  const handleScroll = () => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const containerRect = container.getBoundingClientRect();
+    const center = containerRect.left + containerRect.width / 2;
+    let closestIdx = activeIndex;
+    let closestDist = Infinity;
+    Array.from(container.children).forEach((child, idx) => {
+      const rect = (child as HTMLElement).getBoundingClientRect();
+      const childCenter = rect.left + rect.width / 2;
+      const dist = Math.abs(childCenter - center);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = idx;
+      }
+    });
+    if (closestIdx !== activeIndex) {
+      setActiveIndex(closestIdx);
+    }
+  };
+
+  const current = images[activeIndex] || images[0];
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex flex-col items-center justify-between py-4 sm:py-6 px-2 sm:px-6 animate-in fade-in duration-200"
+    >
+      {/* Top Bar: Counter + Title + Close */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-5xl flex items-center justify-between gap-4 px-2 z-20"
+      >
+        <div className="text-right min-w-0">
+          <p className="text-sm sm:text-base font-bold text-[#FFF2D2] truncate">{current.title}</p>
+          <p className="text-[11px] sm:text-xs text-[#8EA3BF] truncate">{current.subtitle}</p>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="text-xs font-mono text-[#D4AF85] bg-white/10 px-2.5 py-1 rounded-full border border-white/15">
+            {activeIndex + 1} / {images.length}
+          </span>
+          <button
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition cursor-pointer"
+          >
+            <X className="w-5 h-5 sm:w-6 sm:h-6" />
+          </button>
+        </div>
+      </div>
+
+      {/* Main Scrollable Image Track + Side Arrows */}
+      <div className="relative w-full max-w-6xl flex-1 min-h-0 flex items-center justify-center my-2">
+        {/* Previous (Right in RTL) */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            scrollToIndex(activeIndex - 1);
+          }}
+          disabled={activeIndex === 0}
+          aria-label="الصورة السابقة"
+          className="hidden sm:flex absolute right-2 lg:right-4 z-20 p-2.5 rounded-full bg-black/60 hover:bg-[#122849] text-white border border-white/20 hover:border-[#D4AF85] transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer"
+        >
+          <ChevronRight className="w-6 h-6 text-[#D4AF85]" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          onScroll={handleScroll}
+          onClick={(e) => e.stopPropagation()}
+          className="w-full h-full flex overflow-x-auto snap-x snap-mandatory no-scrollbar items-center"
+          style={{ scrollbarWidth: "none" }}
+        >
+          {images.map((img) => (
+            <div
+              key={img.id}
+              className="w-full h-full shrink-0 snap-center flex items-center justify-center px-2 sm:px-14"
+            >
+              {img.desktopSrc ? (
+                <picture className="flex items-center justify-center max-w-full max-h-full">
+                  <source media="(max-width: 768px) and (orientation: portrait)" srcSet={img.src} />
+                  <img
+                    src={img.desktopSrc}
+                    alt={img.title}
+                    className="max-w-full max-h-[68vh] sm:max-h-[72vh] rounded-2xl object-contain border border-white/20 shadow-2xl select-none"
+                  />
+                </picture>
+              ) : (
+                <img
+                  src={img.src}
+                  alt={img.title}
+                  className="max-w-full max-h-[68vh] sm:max-h-[72vh] rounded-2xl object-contain border border-white/20 shadow-2xl select-none"
+                />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Next (Left in RTL) */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            scrollToIndex(activeIndex + 1);
+          }}
+          disabled={activeIndex === images.length - 1}
+          aria-label="الصورة التالية"
+          className="hidden sm:flex absolute left-2 lg:left-4 z-20 p-2.5 rounded-full bg-black/60 hover:bg-[#122849] text-white border border-white/20 hover:border-[#D4AF85] transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer"
+        >
+          <ChevronLeft className="w-6 h-6 text-[#D4AF85]" />
+        </button>
+      </div>
+
+      {/* Bottom Scrollable Thumbnail Strip */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-3xl flex items-center justify-start sm:justify-center gap-2 overflow-x-auto px-2 py-1 z-20"
+        style={{ scrollbarWidth: "none" }}
+      >
+        {images.map((img, idx) => (
+          <button
+            key={img.id}
+            onClick={() => scrollToIndex(idx)}
+            className={`relative shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden border-2 transition cursor-pointer ${
+              idx === activeIndex
+                ? "border-[#D4AF85] scale-105 shadow-[0_0_12px_rgba(212,175,133,0.6)]"
+                : "border-white/15 opacity-55 hover:opacity-90"
+            }`}
+          >
+            <img src={img.src} alt={img.title} className="w-full h-full object-cover" />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
