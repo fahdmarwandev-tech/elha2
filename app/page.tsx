@@ -6,6 +6,7 @@ import {
   BookOpen,
   Building2,
   Calendar,
+  ExternalLink,
   HeartHandshake,
   Landmark,
   MapPin,
@@ -1169,6 +1170,18 @@ export default function Home() {
                 className="text-base sm:text-lg font-bold text-white/90 hover:text-[#D4AF85] transition tracking-wide drop-shadow-sm"
               >
                 أوقات الصلاة
+              </a>
+
+              <a
+                href="https://maps.app.goo.gl/rKbPS45B3J92M1dF7?g_st=awb"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setSidebarOpen(false)}
+                className="inline-flex items-center justify-center gap-2 text-base sm:text-lg font-bold text-[#D4AF85] hover:text-[#FFF2D2] transition tracking-wide drop-shadow-sm"
+              >
+                <MapPin className="w-4 h-4 shrink-0" />
+                <span>موقع الجامع على الخريطة</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
             </nav>
 

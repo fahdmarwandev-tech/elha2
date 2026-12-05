@@ -19,6 +19,7 @@ import {
   Volume2,
   Maximize2,
   X,
+  ExternalLink,
 } from "lucide-react";
 
 export default function AboutMosque({ id = "about" }: { id?: string }) {
@@ -324,6 +325,19 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
                 <span>مرور <strong>ممشى اليوبيل الذهبي</strong> التابع لبلدية مسقط أمام الجامع، مما أضفى عليه رونقاً وبعداً حيوياً بالغ الأهمية.</span>
               </li>
             </ul>
+
+            <div className="pt-2">
+              <a
+                href="https://maps.app.goo.gl/rKbPS45B3J92M1dF7?g_st=awb"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-l from-[#C59B63] via-[#E6C79C] to-[#D4AF85] text-[#050A14] font-bold text-xs sm:text-sm shadow-[0_4px_15px_rgba(212,175,133,0.3)] hover:shadow-[0_6px_22px_rgba(212,175,133,0.5)] hover:scale-[1.02] active:scale-95 transition-all"
+              >
+                <MapPin className="w-4 h-4 shrink-0" />
+                <span>افتح الموقع على خرائط جوجل</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+            </div>
           </motion.div>
         </div>
 
