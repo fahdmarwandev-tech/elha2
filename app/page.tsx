@@ -423,13 +423,15 @@ export default function Home() {
               </div>
 
               {/* Center: Mosque Logo & Location */}
-              <div className="flex flex-col items-center justify-center text-center px-1">
+              <div
+                style={{
+                  opacity: headerExtrasOpacity,
+                  pointerEvents: headerExtrasOpacity > 0.2 ? "auto" : "none",
+                }}
+                className="flex flex-col items-center justify-center text-center px-1"
+              >
                 <Link
                   href="/"
-                  style={{
-                    opacity: headerExtrasOpacity,
-                    pointerEvents: headerExtrasOpacity > 0.2 ? "auto" : "none",
-                  }}
                   className="group flex flex-col items-center justify-center transition-all active:scale-95 shrink-0"
                   aria-label="جامع الحق"
                 >
@@ -438,12 +440,18 @@ export default function Home() {
                     alt="جامع الحق"
                     className="h-28 sm:h-36 w-auto max-h-[115px] sm:max-h-[145px] object-contain drop-shadow-[0_4px_28px_rgba(212,175,133,0.6)] group-hover:scale-105 transition-all"
                   />
-                  {/* Location Tag */}
-                  <div className="flex items-center justify-center gap-1 mt-1 text-[11px] sm:text-sm font-bold whitespace-nowrap bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#C59B63_100%)] bg-clip-text text-transparent drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-                    <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#D4AF85] shrink-0" />
-                    <span className="whitespace-nowrap">الموالح الجنوبية - السيب</span>
-                  </div>
                 </Link>
+                {/* Location Tag */}
+                <a
+                  href="https://maps.app.goo.gl/rKbPS45B3J92M1dF7?g_st=awb"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="موقع الجامع على خرائط جوجل"
+                  className="flex items-center justify-center gap-1 mt-1 text-[11px] sm:text-sm font-bold whitespace-nowrap bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#C59B63_100%)] bg-clip-text text-transparent drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] hover:scale-105 active:scale-95 transition-transform"
+                >
+                  <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#D4AF85] shrink-0" />
+                  <span className="whitespace-nowrap">الموالح الجنوبية - السيب</span>
+                </a>
               </div>
 
               {/* Left: الخطب والدروس */}
@@ -721,13 +729,15 @@ export default function Home() {
               </div>
 
               {/* 2. Center: Mosque Logo & Location */}
-              <div className="flex flex-col items-center justify-center text-center">
+              <div
+                style={{
+                  opacity: headerExtrasOpacity,
+                  pointerEvents: headerExtrasOpacity > 0.2 ? "auto" : "none",
+                }}
+                className="flex flex-col items-center justify-center text-center"
+              >
                 <Link
                   href="/"
-                  style={{
-                    opacity: headerExtrasOpacity,
-                    pointerEvents: headerExtrasOpacity > 0.2 ? "auto" : "none",
-                  }}
                   className="group flex flex-col items-center justify-center transition-all active:scale-95 shrink-0"
                   aria-label="جامع الحق"
                 >
@@ -736,12 +746,18 @@ export default function Home() {
                     alt="جامع الحق"
                     className="h-28 sm:h-32 lg:h-36 xl:h-40 w-auto max-h-[110px] lg:max-h-[135px] xl:max-h-[145px] [@media(max-height:520px)]:h-14 [@media(max-height:520px)]:max-h-[56px] object-contain drop-shadow-[0_4px_28px_rgba(212,175,133,0.65)] group-hover:scale-105 transition-all duration-300"
                   />
-                  {/* Location Tag */}
-                  <div className="flex items-center justify-center gap-1.5 mt-1 [@media(max-height:520px)]:mt-0 text-xs [@media(max-height:520px)]:text-[10px] lg:text-sm font-bold whitespace-nowrap bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#C59B63_100%)] bg-clip-text text-transparent drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
-                    <MapPin className="w-3.5 h-3.5 [@media(max-height:520px)]:w-2.5 [@media(max-height:520px)]:h-2.5 lg:w-4 lg:h-4 text-[#D4AF85] shrink-0" />
-                    <span>الموالح الجنوبية - السيب</span>
-                  </div>
                 </Link>
+                {/* Location Tag */}
+                <a
+                  href="https://maps.app.goo.gl/rKbPS45B3J92M1dF7?g_st=awb"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="موقع الجامع على خرائط جوجل"
+                  className="flex items-center justify-center gap-1.5 mt-1 [@media(max-height:520px)]:mt-0 text-xs [@media(max-height:520px)]:text-[10px] lg:text-sm font-bold whitespace-nowrap bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#C59B63_100%)] bg-clip-text text-transparent drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] hover:scale-105 active:scale-95 transition-transform"
+                >
+                  <MapPin className="w-3.5 h-3.5 [@media(max-height:520px)]:w-2.5 [@media(max-height:520px)]:h-2.5 lg:w-4 lg:h-4 text-[#D4AF85] shrink-0" />
+                  <span>الموالح الجنوبية - السيب</span>
+                </a>
               </div>
 
               {/* 3. Left: الخطب والدروس */}
