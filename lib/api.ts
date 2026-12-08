@@ -56,6 +56,24 @@ export function getApiBaseUrl(): string {
   return "";
 }
 
+export function resolveUploadUrl(url?: string): string {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("blob:") ||
+    trimmed.startsWith("data:")
+  ) {
+    return trimmed;
+  }
+  if (trimmed.startsWith("/uploads/")) {
+    return `${getApiBaseUrl()}${trimmed}`;
+  }
+  return trimmed;
+}
+
 export const ACCESS_TOKEN_KEY = "dar_monasbat_access_token";
 export const REFRESH_TOKEN_KEY = "dar_monasbat_refresh_token";
 export const USER_KEY = "dar_monasbat_user";

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Play } from "lucide-react";
-import { getApiBaseUrl } from "@/lib/api";
+import { resolveUploadUrl } from "@/lib/api";
 import { probeYouTubeDuration } from "@/lib/youtubeDuration";
 
 /**
@@ -66,9 +66,9 @@ export default function YouTubePlayer({
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [thumbnailSrc, setThumbnailSrc] = useState<string>("");
 
-  // Resolve absolute URL for locally uploaded videos
-  const resolvedVideoUrl =
-    url.startsWith("/uploads/") ? `${getApiBaseUrl()}${url}` : url;
+  // Resolve absolute URL for locally uploaded videos and posters
+  const resolvedVideoUrl = resolveUploadUrl(url);
+  const resolvedCustomPoster = resolveUploadUrl(customPoster);
 
   const [currentDuration, setCurrentDuration] = useState<string>(
     duration && duration !== "فيديو مباشر" ? duration : ""
@@ -108,14 +108,16 @@ export default function YouTubePlayer({
 
   useEffect(() => {
     setIsPlaying(autoPlay);
-    if (customPoster) {
-      setThumbnailSrc(customPoster);
+    if (resolvedCustomPoster) {
+      setThumbnailSrc(resolvedCustomPoster);
     } else if (videoId) {
       setThumbnailSrc(getYouTubeThumbnail(videoId, "max"));
+    } else if (isDirectVideo) {
+      setThumbnailSrc("");
     } else {
       setThumbnailSrc("/landing_last_frame.jpg");
     }
-  }, [url, customPoster, autoPlay, videoId]);
+  }, [url, resolvedCustomPoster, autoPlay, videoId, isDirectVideo]);
 
   const handleThumbnailError = () => {
     if (videoId && thumbnailSrc.includes("maxresdefault")) {
@@ -179,14 +181,22 @@ export default function YouTubePlayer({
           aria-label={`تشغيل فيديو: ${title}`}
         >
           {/* Video Poster Frame */}
-          {thumbnailSrc && (
+          {thumbnailSrc ? (
             <img
               src={thumbnailSrc}
               alt={title}
               onError={handleThumbnailError}
               className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
             />
-          )}
+          ) : isDirectVideo && resolvedVideoUrl ? (
+            <video
+              src={`${resolvedVideoUrl}#t=0.5`}
+              preload="metadata"
+              muted
+              playsInline
+              className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
+            />
+          ) : null}
 
           {/* Dark / Gold Atmospheric Overlays */}
           <div className="absolute inset-0 bg-gradient-to-t from-[#040812]/90 via-[#040812]/30 to-[#040812]/20 transition-opacity duration-300 group-hover:opacity-75 pointer-events-none" />

@@ -14,7 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import Link from "next/link";
-import { getVideos } from "@/lib/api";
+import { getVideos, resolveUploadUrl } from "@/lib/api";
 
 export interface VideoItem {
   id: string;
@@ -56,7 +56,7 @@ export default function VideosPage() {
             category: (v.category as any) || "lessons",
             categoryName: v.categoryName || "دروس ومواعظ",
             videoUrl: (v.videoSourceType === "LOCAL" || v.fileUrl) ? v.fileUrl : (v.youtubeUrl || ""),
-            poster: v.customPoster,
+            poster: resolveUploadUrl(v.customPoster) || undefined,
             duration: (v.duration && v.duration !== "فيديو مباشر" && v.duration !== "غير محدد" && v.duration !== "00:00") ? v.duration : "",
             date: "أكتوبر 2026",
             views: v.viewsCount || "جديد",
@@ -267,6 +267,7 @@ export default function VideosPage() {
               {filteredVideos.map((video) => {
                 const isCurrent = activeVideo ? activeVideo.id === video.id : false;
                 const isLocal = video.sourceType === "LOCAL";
+                const resolvedVideoUrl = isLocal ? resolveUploadUrl(video.videoUrl) : "";
                 const videoId = isLocal ? null : extractYouTubeId(video.videoUrl);
                 const thumbUrl =
                   video.poster ||
@@ -284,11 +285,21 @@ export default function VideosPage() {
                   >
                     {/* Thumbnail Frame */}
                     <div className="relative aspect-video w-full overflow-hidden bg-black">
-                      <img
-                        src={thumbUrl}
-                        alt={video.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
+                      {isLocal && !video.poster && resolvedVideoUrl ? (
+                        <video
+                          src={`${resolvedVideoUrl}#t=0.5`}
+                          preload="metadata"
+                          muted
+                          playsInline
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none"
+                        />
+                      ) : (
+                        <img
+                          src={thumbUrl}
+                          alt={video.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      )}
 
                       {/* Play Button Overlay */}
                       <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 flex items-center justify-center transition-colors">

@@ -32,6 +32,7 @@ import {
   deleteVideo,
   getCategories,
   isAdminUser,
+  resolveUploadUrl,
   VideoResponse,
   CategoryResponse,
 } from "@/lib/api";
@@ -69,6 +70,8 @@ export default function AdminVideosPage() {
   // File Upload tab form state
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const [capturedThumbnailBlob, setCapturedThumbnailBlob] = useState<Blob | null>(null);
+  const [capturedThumbnailUrl, setCapturedThumbnailUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Common metadata inputs
@@ -159,20 +162,29 @@ export default function AdminVideosPage() {
     loadData();
   }, []);
 
-  // Handle local file selection, create temporary preview and auto-detect duration
+  // Handle local file selection, create temporary preview, auto-detect duration, and capture thumbnail frame
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (localPreviewUrl) {
         URL.revokeObjectURL(localPreviewUrl);
       }
+      if (capturedThumbnailUrl) {
+        URL.revokeObjectURL(capturedThumbnailUrl);
+      }
+      setCapturedThumbnailBlob(null);
+      setCapturedThumbnailUrl(null);
       setSelectedFile(file);
       const preview = URL.createObjectURL(file);
       setLocalPreviewUrl(preview);
 
-      // Auto-detect video duration from file metadata in browser
+      // Auto-detect video duration and capture a thumbnail frame from the video in browser
       const tempVideo = document.createElement("video");
-      tempVideo.preload = "metadata";
+      tempVideo.preload = "auto";
+      tempVideo.muted = true;
+      tempVideo.playsInline = true;
+      let frameCaptured = false;
+
       tempVideo.onloadedmetadata = () => {
         const totalSec = Math.floor(tempVideo.duration);
         if (!isNaN(totalSec) && totalSec > 0) {
@@ -184,7 +196,51 @@ export default function AdminVideosPage() {
             : `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
           setDetectedDuration(formatted);
         }
+
+        // Seek slightly into the video (avoiding initial black frame) to capture a real thumbnail
+        const targetTime =
+          !isNaN(tempVideo.duration) && tempVideo.duration > 0
+            ? Math.min(1.0, Math.max(0.1, tempVideo.duration * 0.1))
+            : 0.1;
+        try {
+          tempVideo.currentTime = targetTime;
+        } catch {
+          // Ignore seek errors on unsupported codecs
+        }
       };
+
+      tempVideo.onseeked = () => {
+        if (frameCaptured) return;
+        frameCaptured = true;
+        try {
+          const vw = tempVideo.videoWidth;
+          const vh = tempVideo.videoHeight;
+          if (vw > 0 && vh > 0) {
+            const maxWidth = 800;
+            const scale = vw > maxWidth ? maxWidth / vw : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(vw * scale);
+            canvas.height = Math.round(vh * scale);
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(tempVideo, 0, 0, canvas.width, canvas.height);
+              canvas.toBlob(
+                (blob) => {
+                  if (blob) {
+                    setCapturedThumbnailBlob(blob);
+                    setCapturedThumbnailUrl(URL.createObjectURL(blob));
+                  }
+                },
+                "image/jpeg",
+                0.82
+              );
+            }
+          }
+        } catch (err) {
+          console.warn("Could not capture video thumbnail frame:", err);
+        }
+      };
+
       tempVideo.src = preview;
 
       // Auto-fill title from filename if title is currently empty
@@ -253,6 +309,9 @@ export default function AdminVideosPage() {
         setSubmitting(true);
         const formData = new FormData();
         formData.append("file", selectedFile);
+        if (capturedThumbnailBlob) {
+          formData.append("thumbnail", capturedThumbnailBlob, "thumbnail.jpg");
+        }
         if (title.trim()) formData.append("title", title.trim());
         if (description.trim()) formData.append("description", description.trim());
         formData.append("category", category);
@@ -288,6 +347,11 @@ export default function AdminVideosPage() {
       URL.revokeObjectURL(localPreviewUrl);
       setLocalPreviewUrl(null);
     }
+    if (capturedThumbnailUrl) {
+      URL.revokeObjectURL(capturedThumbnailUrl);
+      setCapturedThumbnailUrl(null);
+    }
+    setCapturedThumbnailBlob(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -559,6 +623,7 @@ export default function AdminVideosPage() {
                         url={localPreviewUrl}
                         sourceType="LOCAL"
                         title={title || selectedFile?.name}
+                        customPoster={capturedThumbnailUrl || undefined}
                         duration={detectedDuration || "فيديو مباشر"}
                       />
                     </div>
@@ -705,8 +770,10 @@ export default function AdminVideosPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {videos.map((v) => {
                 const isLocal = v.videoSourceType === "LOCAL" || Boolean(v.fileUrl);
+                const resolvedPoster = resolveUploadUrl(v.customPoster);
+                const resolvedFileUrl = resolveUploadUrl(v.fileUrl);
                 const thumb = isLocal
-                  ? (v.customPoster || "/landing_last_frame.jpg")
+                  ? (resolvedPoster || "/landing_last_frame.jpg")
                   : getYouTubeThumbnail(v.youtubeId || "", "hq");
 
                 return (
@@ -716,11 +783,21 @@ export default function AdminVideosPage() {
                   >
                     <div className="flex items-center gap-3 overflow-hidden">
                       <div className="relative w-28 aspect-video rounded-lg overflow-hidden bg-black shrink-0 border border-[#1E3A63]">
-                        <img
-                          src={thumb}
-                          alt={v.title}
-                          className="w-full h-full object-cover"
-                        />
+                        {isLocal && !resolvedPoster && resolvedFileUrl ? (
+                          <video
+                            src={`${resolvedFileUrl}#t=0.5`}
+                            preload="metadata"
+                            muted
+                            playsInline
+                            className="w-full h-full object-cover pointer-events-none"
+                          />
+                        ) : (
+                          <img
+                            src={thumb}
+                            alt={v.title}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
                         {v.duration && (
                           <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-[9px] font-mono text-[#FAF7F0]">
                             {v.duration}
