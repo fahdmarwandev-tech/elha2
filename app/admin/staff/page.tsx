@@ -282,7 +282,6 @@ export default function AdminStaffPage() {
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="name@game3alhaq.com"
                   dir="ltr"
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#050C18] border border-[#1E3A63] text-xs sm:text-sm text-[#FAF7F0] placeholder:text-[#8EA3BF]/40 focus:outline-none focus:border-[#D4AF85] transition font-mono"
                 />
