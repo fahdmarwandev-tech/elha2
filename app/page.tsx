@@ -467,10 +467,10 @@ export default function Home() {
                   className="py-1 px-1.5 sm:px-2 text-sm sm:text-base font-sans font-black text-white/95 hover:text-[#FFF2D2] transition-all drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)] group flex flex-col items-center leading-tight text-center"
                 >
                   <span className="whitespace-nowrap transition-all duration-200 group-hover:bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] group-hover:bg-clip-text group-hover:text-transparent">
-                    الخطب
+                    الخطب والدروس
                   </span>
                   <span className="whitespace-nowrap transition-all duration-200 group-hover:bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] group-hover:bg-clip-text group-hover:text-transparent">
-                    والدروس
+                    بالجامع
                   </span>
                 </Link>
               </div>
@@ -534,14 +534,17 @@ export default function Home() {
               <span className="text-[10px] text-[#8EA3BF]">لبناء جيل واعٍ</span>
             </div>
 
-            {/* Column 3 (مجتمع متعاون - renders on left in RTL) */}
-            <div className="flex flex-col items-center text-center px-1">
-              <div className="w-11 h-11 rounded-full bg-[#0D1A2D] backdrop-blur-md border border-[#1E3A63] flex items-center justify-center text-[#D4AF85] mb-1.5 shadow-sm">
+            {/* Column 3 (مشاريع الجامع - renders on left in RTL) */}
+            <Link
+              href="/projects"
+              className="flex flex-col items-center text-center px-1 cursor-pointer group active:scale-95 transition-transform"
+            >
+              <div className="w-11 h-11 rounded-full bg-[#0D1A2D] backdrop-blur-md border border-[#1E3A63] group-hover:border-[#D4AF85]/70 flex items-center justify-center text-[#D4AF85] mb-1.5 shadow-sm transition-colors">
                 <Users className="w-5 h-5 text-[#D4AF85]" />
               </div>
-              <span className="text-xs font-bold text-[#FAF7F0]">مجتمع متعاون</span>
+              <span className="text-xs font-bold text-[#FAF7F0] group-hover:text-[#FFE8B8] transition-colors">مشاريع الجامع</span>
               <span className="text-[10px] text-[#8EA3BF]">معاً نصنع الأثر</span>
-            </div>
+            </Link>
           </div>
         </section>
 
@@ -598,14 +601,24 @@ export default function Home() {
         <footer className="border-t border-[#1E3A63]/60 bg-[#03060C] py-6 px-4 text-center text-xs text-[#8EA3BF] flex flex-col gap-2">
           <span>© جميع الحقوق محفوظة لجامع الحق — صرح الإيمان والسكينة.</span>
           <div className="flex items-center justify-center gap-4 text-[11px] text-[#8EA3BF]">
-            <span className="flex items-center gap-1">
+            <a
+              href="https://maps.app.goo.gl/rKbPS45B3J92M1dF7?g_st=awb"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="موقع الجامع على خرائط جوجل"
+              className="flex items-center gap-1 hover:text-[#FFE8B8] transition-colors"
+            >
               <MapPin className="w-3 h-3 text-[#D4AF85]" />
-              سلطنة عمان — ولاية السيب (الموالح الجنوبية)
-            </span>
-            <span className="flex items-center gap-1">
+              <span>سلطنة عمان — ولاية السيب (الموالح الجنوبية)</span>
+            </a>
+            <a
+              href="tel:+96899377001"
+              className="flex items-center gap-1 hover:text-[#FFE8B8] transition-colors"
+            >
               <Phone className="w-3 h-3 text-[#D4AF85]" />
-              للتواصل والاستفسار
-            </span>
+              <span>للتواصل والاستفسار:</span>
+              <span dir="ltr" className="text-[#D4AF85] font-semibold">99377001</span>
+            </a>
           </div>
         </footer>
       </div>
@@ -773,7 +786,7 @@ export default function Home() {
                   className="py-2 [@media(max-height:520px)]:py-1 px-2 sm:px-4 text-base sm:text-lg lg:text-2xl font-sans font-black text-white/95 hover:text-[#FFF2D2] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)] whitespace-nowrap group"
                 >
                   <span className="transition-all duration-200 group-hover:bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] group-hover:bg-clip-text group-hover:text-transparent">
-                    الخطب والدروس
+                    الخطب والدروس بالجامع
                   </span>
                 </Link>
               </div>
@@ -810,7 +823,7 @@ export default function Home() {
               {[
                 { icon: HeartHandshake, title: "صدقة جارية", detail: "الأجر المستدام", onClick: () => setSadaqahQrOpen(true) },
                 { icon: BookOpen, title: "علم ونور", detail: "لبناء جيل واعٍ" },
-                { icon: Users, title: "مجتمع متعاون", detail: "معًا نصنع الأثر" },
+                { icon: Users, title: "مشاريع الجامع", detail: "معًا نصنع الأثر", href: "/projects" },
               ].map((item) =>
                 item.onClick ? (
                   <button
@@ -832,6 +845,24 @@ export default function Home() {
                       </span>
                     </span>
                   </button>
+                ) : item.href ? (
+                  <Link
+                    key={item.title}
+                    href={item.href}
+                    className="flex min-w-0 flex-row items-center gap-2 lg:gap-3 text-right justify-center cursor-pointer group hover:scale-105 active:scale-95 transition-transform"
+                  >
+                    <span className="flex h-9 w-9 lg:h-11 lg:w-11 shrink-0 items-center justify-center rounded-xl bg-black/45 backdrop-blur-md border border-white/10 group-hover:border-[#D4AF85]/70 text-[#D4AF85] shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-colors">
+                      <item.icon className="h-4 w-4 lg:h-5 lg:w-5 text-[#D4AF85]" />
+                    </span>
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-xs sm:text-sm lg:text-base font-bold text-white group-hover:text-[#FFE8B8] drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)] whitespace-nowrap transition-colors">
+                        {item.title}
+                      </span>
+                      <span className="text-[10px] sm:text-[11px] lg:text-xs text-[#D4AF85] font-medium drop-shadow-sm whitespace-nowrap">
+                        {item.detail}
+                      </span>
+                    </span>
+                  </Link>
                 ) : (
                   <div
                     key={item.title}
@@ -897,7 +928,7 @@ export default function Home() {
                   className="px-6 py-3 rounded-full bg-[#0A1628] hover:bg-[#122849] text-[#D4AF85] border border-[#1E3A63] hover:border-[#D4AF85]/60 text-xs font-bold transition flex items-center gap-2"
                 >
                   <Video className="w-4 h-4 text-[#D4AF85]" />
-                  <span>المرئيات والدروس الدينية</span>
+                  <span>الفيديوهات والدروس الدينية</span>
                 </Link>
               </div>
             </div>
@@ -965,7 +996,7 @@ export default function Home() {
                     <Video className="w-6 h-6 text-[#D4AF85]" />
                   </div>
                   <h4 className="text-xl font-bold font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#FAF7F0] group-hover:to-[#D4AF85] bg-clip-text text-transparent transition-colors mb-2 inline-block px-2 pt-1 pb-2.5 leading-[1.55]">
-                    المرئيات والدروس والخطب
+                    الفيديوهات والدروس والخطب
                   </h4>
                   <p className="text-xs text-[#8EA3BF] leading-relaxed mb-4">
                     شاهد واستمع إلى خطب الجمعة المباركة، والدروس والمحاضرات الدينية، والتلاوات القرآنية الخاشعة من محراب ومنبر جامع الحق.
@@ -981,7 +1012,7 @@ export default function Home() {
                   className="w-full py-3 rounded-full bg-[#0A1628] hover:bg-[#122849] text-[#FAF7F0] border border-[#1E3A63] hover:border-[#D4AF85]/60 font-bold text-xs transition flex items-center justify-center gap-2 text-center"
                 >
                   <Video className="w-4 h-4 text-[#D4AF85]" />
-                  <span>استعراض المرئيات والدروس الدينية</span>
+                  <span>استعراض الفيديوهات والدروس الدينية</span>
                 </Link>
               </div>
             </div>
@@ -1045,14 +1076,24 @@ export default function Home() {
           <div className="max-w-[1560px] mx-auto flex items-center justify-between gap-3 text-right text-xs text-[#8EA3BF]">
             <span>© جميع الحقوق محفوظة لجامع الحق — صرح الإيمان والسكينة.</span>
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-              <span className="flex items-center gap-2">
+              <a
+                href="https://maps.app.goo.gl/rKbPS45B3J92M1dF7?g_st=awb"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="موقع الجامع على خرائط جوجل"
+                className="flex items-center gap-2 hover:text-[#FFE8B8] transition-colors"
+              >
                 <MapPin className="w-4 h-4 text-[#D4AF85]" />
                 <span>سلطنة عمان — ولاية السيب (الموالح الجنوبية)</span>
-              </span>
-              <span className="flex items-center gap-2">
+              </a>
+              <a
+                href="tel:+96899377001"
+                className="flex items-center gap-2 hover:text-[#FFE8B8] transition-colors"
+              >
                 <Phone className="w-4 h-4 text-[#D4AF85]" />
-                <span>للتواصل والاستفسار</span>
-              </span>
+                <span>للتواصل والاستفسار:</span>
+                <span dir="ltr" className="text-[#D4AF85] font-semibold">99377001</span>
+              </a>
             </div>
           </div>
         </footer>
@@ -1150,7 +1191,7 @@ export default function Home() {
                 onClick={() => setSidebarOpen(false)}
                 className="text-base sm:text-lg font-bold text-white/90 hover:text-[#D4AF85] transition tracking-wide drop-shadow-sm"
               >
-                الخطب والدروس
+                الخطب والدروس بالجامع
               </Link>
 
               <Link
@@ -1245,9 +1286,19 @@ export default function Home() {
               />
             </div>
 
-            <p className="mt-4 text-[11px] font-semibold text-[#D4AF85]">
-              تقبّل الله منكم وجعله في ميزان حسناتكم
-            </p>
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <a
+                href="tel:+96899377001"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0A1628] border border-[#1E3A63] hover:border-[#D4AF85]/70 text-xs text-[#FAF7F0] hover:text-[#FFE8B8] transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#D4AF85]" />
+                <span>للتواصل والاستفسار:</span>
+                <span dir="ltr" className="text-[#D4AF85] font-bold">99377001</span>
+              </a>
+              <p className="text-[11px] font-semibold text-[#D4AF85]">
+                تقبّل الله منكم وجعله في ميزان حسناتكم
+              </p>
+            </div>
           </div>
         </div>
       )}

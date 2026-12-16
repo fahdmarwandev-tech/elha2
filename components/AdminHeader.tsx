@@ -25,7 +25,7 @@ export default function AdminHeader() {
   const navLinks = [
     { href: "/admin", label: "لوحة الإدارة", icon: LayoutDashboard },
     { href: "/admin/bookings", label: "إدارة الحجوزات", icon: CalendarCheck },
-    { href: "/admin/videos", label: "إدارة المرئيات", icon: Film },
+    { href: "/admin/videos", label: "إدارة الفيديوهات", icon: Film },
     { href: "/admin/staff", label: "إدارة الموظفين", icon: Users },
   ];
 

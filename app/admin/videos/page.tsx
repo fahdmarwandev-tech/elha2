@@ -433,7 +433,7 @@ export default function AdminVideosPage() {
             </span>
             <div>
               <h1 className="text-2xl sm:text-3xl font-black font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent inline-block px-3 pt-1 pb-3 leading-[1.55]">
-                إدارة ورفع المرئيات
+                إدارة ورفع الفيديوهات
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-[#8A9BB3] mt-1">
@@ -719,7 +719,7 @@ export default function AdminVideosPage() {
                 className="w-4 h-4 rounded text-[#D4AF85] focus:ring-0 cursor-pointer"
               />
               <span className="text-xs font-bold text-[#FFF2D2]">
-                تعيين كفيديو مميز رئيسي في أعلى صفحة المرئيات
+                تعيين كفيديو مميز رئيسي في أعلى صفحة الفيديوهات
               </span>
             </label>
 

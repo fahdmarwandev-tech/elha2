@@ -69,7 +69,7 @@ export default function AdminHubPage() {
             أهلاً بك، {currentUser?.fullName || "مدير النظام"}
           </h1>
           <p className="text-xs sm:text-sm text-[#8EA3BF] mt-2 max-w-xl">
-            اختر القسم الذي ترغب في إدارته من الخيارات أدناه لتنظيم الحجوزات، تحديث محتوى المرئيات والدروس، أو إدارة عناوين بريد الموظفين.
+            اختر القسم الذي ترغب في إدارته من الخيارات أدناه لتنظيم الحجوزات، تحديث محتوى الفيديوهات والدروس، أو إدارة عناوين بريد الموظفين.
           </p>
         </div>
 
@@ -117,7 +117,7 @@ export default function AdminHubPage() {
               </div>
 
               <h2 className="text-xl sm:text-2xl font-bold text-[#FAF7F0] group-hover:text-[#FFE8B8] transition-colors flex items-center gap-2">
-                <span>إدارة الخطب والمرئيات</span>
+                <span>إدارة الخطب والفيديوهات</span>
               </h2>
 
               <p className="text-xs sm:text-sm text-[#8EA3BF] leading-relaxed mt-3">
@@ -126,7 +126,7 @@ export default function AdminHubPage() {
             </div>
 
             <div className="mt-8 pt-5 border-t border-[#1E3A63]/70 flex items-center justify-between text-xs sm:text-sm font-bold text-[#D4AF85] group-hover:text-[#FFE8B8]">
-              <span>الدخول لإدارة المرئيات</span>
+              <span>الدخول لإدارة الفيديوهات</span>
               <span className="w-8 h-8 rounded-full bg-[#122849] border border-[#D4AF85]/40 flex items-center justify-center group-hover:translate-x-[-4px] transition-transform">
                 ←
               </span>

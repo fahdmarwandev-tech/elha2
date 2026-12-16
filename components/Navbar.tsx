@@ -15,7 +15,7 @@ export default function Navbar({ onReplay, showReplay = false }: NavbarProps) {
 
   const navLinks = [
     { name: "المجلس", href: "/booking" },
-    { name: "الخطب والدروس", href: "/videos" },
+    { name: "الخطب والدروس بالجامع", href: "/videos" },
   ];
 
   return (
@@ -79,7 +79,7 @@ export default function Navbar({ onReplay, showReplay = false }: NavbarProps) {
                       : "text-white/95 group-hover:bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] group-hover:bg-clip-text group-hover:text-transparent transition-all duration-200 whitespace-nowrap block md:inline"
                   }
                 >
-                  الخطب
+                  الخطب والدروس
                 </span>
                 <span className="hidden md:inline">&nbsp;</span>
                 <span
@@ -89,7 +89,7 @@ export default function Navbar({ onReplay, showReplay = false }: NavbarProps) {
                       : "text-white/95 group-hover:bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] group-hover:bg-clip-text group-hover:text-transparent transition-all duration-200 whitespace-nowrap block md:inline"
                   }
                 >
-                  والدروس
+                  بالجامع
                 </span>
               </Link>
             </div>

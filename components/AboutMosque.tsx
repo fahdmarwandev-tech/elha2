@@ -28,10 +28,10 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
 
   const stats = [
     { number: "9,171 م²", label: "المساحة الكلية للأرض", sub: "المنطقة السابعة - الموالح الجنوبية" },
-    { number: "1,800+", label: "إجمالي سعة المصلين", sub: "الصحن الداخلي والصرح والمظلة" },
+    { number: "1,100+", label: "إجمالي سعة المصلين", sub: "الصحن الداخلي والصرح والمظلة" },
     { number: "700 شخص", label: "سعة المجلس العام", sub: "مناسبات وعقد القران" },
     { number: "24 متر", label: "ارتفاع المنارتين", sub: "بإضاءة ونقوش إسلامية شامخة" },
-    { number: "6 مداخل", label: "مداخل ومخارج رحبة", sub: "ومواقف تحيط بالجامع من كل جانب" },
+    { number: "5 مداخل", label: "مداخل ومخارج رحبة", sub: "ومواقف تحيط بالجامع من كل جانب" },
     { number: "2011م", label: "سنة الافتتاح الرسمي", sub: "برعاية سماحة الشيخ أحمد الخليلي" },
   ];
 
@@ -45,8 +45,8 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
       mobileImage: "/facilities/portrait/prayer-hall.jpg?v=2",
     },
     {
-      title: "المنارتان الشامختان وصرح الجامع",
-      desc: "للجامع منارتان شامختان تعانقان أفق السماء على علو 24 متراً، مزخرفتان بنقوش إسلامية أصيلة ومضاءتان من الداخل لتشعّا بهاءً ووقاراً في سماء الموالح. ويتقدمهما صرح الجامع الذي يتسع لـ 300 مصلي وتزينه ثلاث ثريات بقطر مترين، مع ثلاثة أبواب خارجية رئيسية مزخرفة إسلامياً تمتاز بالثقل والمتانة، وبابين داخليين يفصلان الصحن عن الصرح.",
+      title: "المنارتان الشامختان",
+      desc: "للجامع منارتان شامختان تعانقان أفق السماء على علو 24 متراً، مزخرفتان بنقوش إسلامية أصيلة ومضاءتان من الداخل لتشعّا بهاءً ووقاراً في سماء الموالح.",
       tag: "معلم معماري شامخ",
       icon: Compass,
       image: "/facilities/minarets.jpg?v=1",
@@ -54,23 +54,31 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
       textPosition: "bottom" as const,
     },
     {
-      title: "مصلى النساء الموسع",
-      desc: "أعيدت توسعته عام 2014م ليتكون من 3 قاعات للصلاة (قاعتان أرضيتان وقاعة علوية) تتسع لـ 180 مصلية، وقاعة مخصصة للنساء ذوات الأعذار الشرعية، مع 6 دورات مياه مكيّفة و7 مغاسل للوضوء، وربط مرئي وصوتي مباشر بالمحراب.",
+      title: "صرح الجامع",
+      desc: "يتسع لـ 300 مصلي وتزينه ثلاث ثريات بقطر مترين، مع ثلاثة أبواب خارجية رئيسية مزخرفة إسلامياً تمتاز بالثقل والمتانة، وبابين داخليين يفصلان الصحن عن الصرح.",
+      tag: "صرح جامع الحق المعماري",
+      icon: Building,
+      image: "/facilities/sarh.jpg",
+      mobileImage: "/facilities/portrait/sarh.jpg",
+    },
+    {
+      title: "مصلى النساء",
+      desc: "يتكون من 3 قاعات للصلاة (قاعتان أرضيتان وقاعة علوية) تتسع لـ 180 مصلية، وقاعة مخصصة للنساء ذوات الأعذار الشرعية، مع 6 دورات مياه مكيّفة و7 مغاسل للوضوء، وربط مرئي وصوتي مباشر بالمحراب.",
       tag: "خصوصية وراحة",
       icon: Users,
       image: "/facilities/women-hall.jpg?v=1",
       mobileImage: "/facilities/portrait/women-hall.jpg?v=1",
     },
     {
-      title: "مبنى المجلس العام",
-      desc: "صرح مجتمعي يتسع لنحو 700 شخص بكراسي مريحة. تتوسط صدره خارطة سلطنة عمان وقلاعها وحصونها التاريخية من مسندم إلى ظفار، مع دور علوي مخصص لسكن المعلمين والطلبة. دشّن في 1 مارس 2024م بعقد زواج مبارك ليكون مقصداً جامعاً لأفراح ومناسبات المجتمع.",
+      title: "المجلس العام",
+      desc: "صرح مجتمعي يتسع لنحو 700 شخص بكراسي مريحة. تتوسط صدره خارطة سلطنة عمان وقلاعها وحصونها التاريخية من محافظة مسندم إلى محافظة ظفار. دشّن في 1 مارس 2024م بعقد زواج مبارك ليكون مقصداً جامعاً لأفراح ومناسبات المجتمع.",
       tag: "مناسبات وأفراح وعزاء",
       icon: HeartHandshake,
       image: "/facilities/majlis.jpg?v=3",
       mobileImage: "/facilities/portrait/majlis.jpg?v=3",
     },
     {
-      title: "مطبخ المجلس العام والضيافة",
+      title: "مطبخ المجلس العام وضيوف المجلس",
       desc: "مطبخ واسع ومتكامل صُمم لخدمة كافة مناسبات المجلس العام، مجهز بأفران الحلوى العمانية الساخنة وأحدث أدوات الطهي والإعاشة لتقديم وجبات الضيافة وإكرام الحضور وضيوف الجامع في كافة الفعاليات والمناسبات.",
       tag: "خدمات الضيافة والإعاشة",
       icon: Coffee,
@@ -78,8 +86,8 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
       mobileImage: "/facilities/portrait/kitchen.jpg?v=2",
     },
     {
-      title: "مبنى مكتب الإدارة والمراقبة",
-      desc: "افتتح في 24 شعبان 1436هـ (يونيو 2015م) لإدارة شؤون الجامع وتوثيق عقود الاستثمار والمحلات التجارية، ومزود بشاشات متطورة تنقل الصوت والصورة من كاميرات المراقبة، وربط إلكتروني كامل بين المحراب ومصلى النساء والمجلس العام.",
+      title: "مبنى مكتب الإدارة",
+      desc: "افتتح في 24 شعبان 1436هـ (يونيو 2015م) لإدارة شؤون الجامع وتوثيق عقود الاستثمار والمحلات التجارية، ومزود بشاشات متطورة تنقل الصوت والصورة من كاميرات المراقبة، وربط إلكتروني كامل بين المحراب ومدخل مصلى النساء والمجلس العام.",
       tag: "إدارة متطورة",
       icon: Building,
       image: "/facilities/courtyard.jpg?v=2",
@@ -87,8 +95,8 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
       textPosition: "bottom" as const,
     },
     {
-      title: "مبنى الميضأة ودورات المياه للرجال",
-      desc: "مبنى مسقف ومكيّف صُمم بعناية لخدمة جموع المصلين، يحتوي على 22 دورة مياه مجهزة و70 مغسلة للوضوء تحيط بالمبنى لضمان انسيابية وسهولة الحركة، بالإضافة إلى مستودعات المواد الصحية.",
+      title: "مبنى دورات المياه والمواضئ للرجال",
+      desc: "مبنى مسقف ومكيّف صُمم بعناية لخدمة مستخدمي الجامع، يحتوي على 22 دورة مياه مجهزة بفواصل رخامية و70 مغسلة للوضوء تحيط بالمبنى لضمان انسيابية وسهولة الحركة، بالإضافة إلى مستودعات المواد الصحية.",
       tag: "خدمات متكاملة",
       icon: Sparkles,
       image: "/facilities/ablution.jpg?v=2",
@@ -96,7 +104,7 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
     },
     {
       title: "الأنشطة والبرامج الدينية والعلمية",
-      desc: "تقام بالجامع صلوات الجمعة والعيدين وصلاة التهجد في أواخر رمضان، ودروس أسبوعية ومحاضرات وندوات لكبار مشايخ العلم والعلماء على مدار العام، ومركز صيفي سنوي للناشئة لمدة شهر كامل.",
+      desc: "تقام بالجامع صلوات الجمعة والعيدين والتراويح وصلاة التهجد في أواخر رمضان، ودروس أسبوعية ومحاضرات وندوات لكبار مشايخ العلم والعلماء على مدار العام، ومركز صيفي سنوي للناشئة لمدة شهر كامل.",
       tag: "منارة العلم والمعرفة",
       icon: BookOpen,
       image: "/facilities/night-courtyard.jpg?v=2",
@@ -178,7 +186,7 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
 
           <div>
             <h2 className="text-3xl sm:text-5xl font-black font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent inline-block px-3 pt-1 pb-4 leading-[1.45]">
-              عن جامع الحق وصرحه المبارك
+              عن جامع الحق
             </h2>
           </div>
 
@@ -199,12 +207,12 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
           <div className="absolute -top-12 -left-12 w-48 h-48 bg-[#D4AF85]/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="space-y-6 text-center max-w-4xl mx-auto">
-            <span className="text-xs font-bold text-[#D4AF85] block tracking-widest font-mono">
+            <span className="font-uthmani text-sm sm:text-base text-[#D4AF85] block">
               بسم الله الرحمن الرحيم
             </span>
 
             {/* Quran Verse */}
-            <blockquote className="font-aref text-lg sm:text-2xl text-[#FAF7F0] leading-loose drop-shadow-sm px-2">
+            <blockquote className="font-uthmani text-xl sm:text-3xl text-[#FAF7F0] leading-[2.2] drop-shadow-sm px-2">
               (( إِنَّمَا يَعْمُرُ مَسَاجِدَ اللَّهِ مَنْ آمَنَ بِاللَّهِ وَالْيَوْمِ الْآخِرِ وَأَقَامَ
               الصَّلَاةَ وَآتَى الزَّكَاةَ وَلَمْ يَخْشَ إِلَّا اللَّهَ ۖ فَعَسَىٰ أُولَٰئِكَ أَن يَكُونُوا
               مِنَ الْمُهْتَدِينَ ))
@@ -259,13 +267,9 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-7 bg-gradient-to-b from-[#0D1A2D] to-[#070F1E] border border-[#1E3A63]/80 rounded-3xl p-6 sm:p-8 space-y-4 shadow-lg will-change-[opacity,transform]"
           >
-            <div className="flex items-center gap-2 text-[#D4AF85] font-bold text-xs">
-              <Sparkles className="w-4 h-4 text-[#D4AF85]" />
+            <h3 className="flex items-center gap-2.5 text-[#D4AF85] font-bold text-xl sm:text-2xl leading-snug">
+              <Sparkles className="w-5 h-5 text-[#D4AF85] shrink-0" />
               <span>فكرة التأسيس والنشأة المباركة</span>
-            </div>
-
-            <h3 className="text-2xl font-bold font-aref text-[#FAF7F0] leading-snug">
-              من الحاجة المجتمعية إلى صرح معماري رائد
             </h3>
 
             <p className="text-xs sm:text-sm text-[#FAF7F0]/90 leading-relaxed">
@@ -314,7 +318,7 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#D4AF85] shrink-0 mt-0.5" />
-                <span>سهولة فائقة في الدخول والخروج مع توفر 6 مداخل ومخارج للمصلين من كافة الجهات.</span>
+                <span>سهولة فائقة في الدخول والخروج مع توفر 5 مداخل ومخارج للمصلين من كافة الجهات.</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#D4AF85] shrink-0 mt-0.5" />
@@ -349,8 +353,8 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
           transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
           className="text-right pt-6 border-t border-[#1E3A63]/60 will-change-[opacity,transform]"
         >
-          <span className="text-xs font-bold text-[#D4AF85] flex items-center gap-1.5 mb-1">
-            <Building className="w-4 h-4 text-[#D4AF85]" />
+          <span className="text-base sm:text-xl font-bold text-[#D4AF85] flex items-center gap-2 mb-2">
+            <Building className="w-5 h-5 text-[#D4AF85] shrink-0" />
             <span>مرافق متكاملة تخدم رواد الجامع والمجتمع</span>
           </span>
           <div>
@@ -473,7 +477,7 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
-                  <span>يضم الجامع <strong className="text-[#FFE8B8]">6 ثريات</strong>، أكبرها بقطر 3 أمتار تتوسط الصحن الداخلي.</span>
+                  <span>يضم الجامع <strong className="text-[#FFE8B8]">9 ثريات</strong>، أكبرها بقطر 3 أمتار تتوسط الصحن الداخلي.</span>
                 </li>
               </ul>
             </div>
@@ -548,16 +552,12 @@ export default function AboutMosque({ id = "about" }: { id?: string }) {
             {/* 5. Commercial Shops & Religious Celebrations */}
             <div className="md:col-span-2 bg-gradient-to-b from-[#0D1A2D] to-[#070F1E] border border-[#1E3A63]/80 rounded-3xl p-6 space-y-3 shadow-lg">
               <h4 className="text-lg font-bold font-aref text-[#FFF2D2]">
-                المحلات التجارية والاحتفالات الدينية
+                المحلات التجارية
               </h4>
               <ul className="space-y-2 text-xs sm:text-sm text-[#FAF7F0]/90 leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
                   <span>تُعد <strong className="text-[#FFE8B8]">المحلات التجارية</strong> من المكونات الأساسية لمرافق الجامع الوقفية الداعمة لمسيرته.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF85] shrink-0 mt-2" />
-                  <span>تُقام بالجامع الصلوات الخمس المفروضة، إلى جانب إقامة مختلف الاحتفالات بالمناسبات الدينية خلال العام.</span>
                 </li>
               </ul>
             </div>

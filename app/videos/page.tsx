@@ -103,7 +103,7 @@ export default function VideosPage() {
   }, []);
 
   const categories = [
-    { id: "all", label: "جميع المرئيات" },
+    { id: "all", label: "جميع الفيديوهات" },
     { id: "khutbah", label: "خطب الجمعة" },
     { id: "lessons", label: "دروس دينية ومحاضرات" },
     { id: "recitations", label: "تلاوات خاشعة" },
@@ -137,7 +137,7 @@ export default function VideosPage() {
 
           <div>
             <h1 className="text-3xl sm:text-5xl font-black font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent inline-block px-4 pt-2 pb-6 sm:pb-8 leading-[1.45] sm:leading-[1.55] mb-2 drop-shadow-md">
-              المرئيات والدروس الدينية وخطب الجمعة
+              الفيديوهات والدروس الدينية وخطب الجمعة
             </h1>
           </div>
 
@@ -239,7 +239,7 @@ export default function VideosPage() {
               href="/admin/videos"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[linear-gradient(to_left,#050B14_0%,#0A1628_30%,#122849_65%,#1E447B_100%)] border border-[#D4AF85] text-[#FFF2D2] text-xs font-bold transition shadow-md"
             >
-              الانتقال إلى لوحة تحكم المرئيات لإضافة فيديو
+              الانتقال إلى لوحة تحكم الفيديوهات لإضافة فيديو
             </Link>
           </div>
         )}
@@ -250,7 +250,7 @@ export default function VideosPage() {
             <h3 className="text-xl font-bold font-aref flex items-center gap-2">
               <VideoIcon className="w-5 h-5 text-[#D4AF85]" />
               <span className="bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent inline-block px-2 pt-1 pb-2 leading-relaxed">
-                قائمة المرئيات والدروس المعروضة ({filteredVideos.length})
+                قائمة الفيديوهات والدروس المعروضة ({filteredVideos.length})
               </span>
             </h3>
             <span className="text-xs text-[#8A9BB3]">

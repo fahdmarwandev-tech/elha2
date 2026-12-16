@@ -667,7 +667,7 @@ export default function AdminBookingsPage() {
               href="/admin/videos"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-[#FFF2D2] text-xs font-bold transition"
             >
-              <span>إدارة المرئيات</span>
+              <span>إدارة الفيديوهات</span>
             </Link>
           </div>
         </div>
