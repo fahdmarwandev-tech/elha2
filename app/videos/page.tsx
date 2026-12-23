@@ -13,7 +13,6 @@ import {
   Play,
   CheckCircle2,
 } from "lucide-react";
-import Link from "next/link";
 import { getVideos, resolveUploadUrl } from "@/lib/api";
 
 export interface VideoItem {
@@ -54,7 +53,10 @@ export default function VideosPage() {
             title: v.title,
             desc: v.description || "مقطع مرئي ومحتوى متاح للمشاهدة مباشرة عبر المشغل المدمج في الموقع بجودة عالية.",
             category: (v.category as any) || "lessons",
-            categoryName: v.categoryName || "دروس ومواعظ",
+            categoryName:
+              v.category === "recitations" || v.categoryName === "تلاوات خاشعة"
+                ? "تلاوات قرآنية"
+                : v.categoryName || "دروس ومواعظ",
             videoUrl: (v.videoSourceType === "LOCAL" || v.fileUrl) ? v.fileUrl : (v.youtubeUrl || ""),
             poster: resolveUploadUrl(v.customPoster) || undefined,
             duration: (v.duration && v.duration !== "فيديو مباشر" && v.duration !== "غير محدد" && v.duration !== "00:00") ? v.duration : "",
@@ -106,7 +108,7 @@ export default function VideosPage() {
     { id: "all", label: "جميع الفيديوهات" },
     { id: "khutbah", label: "خطب الجمعة" },
     { id: "lessons", label: "دروس دينية ومحاضرات" },
-    { id: "recitations", label: "تلاوات خاشعة" },
+    { id: "recitations", label: "تلاوات قرآنية" },
   ];
 
   const filteredVideos = videoList.filter((item) => {
@@ -233,14 +235,8 @@ export default function VideosPage() {
             <VideoIcon className="w-12 h-12 text-[#D4AF85] mx-auto opacity-70" />
             <h3 className="text-lg font-bold text-[#FAF7F0]">لا توجد فيديوهات مضافة حالياً في الموقع</h3>
             <p className="text-xs text-[#8A9BB3] max-w-md mx-auto">
-              تم حذف أو عدم إضافة أي فيديوهات بعد. يمكنك الدخول إلى لوحة تحكم المشرف لإضافة روابط فيديوهات جديدة.
+              لم يتم إضافة أي فيديوهات بعد، يرجى العودة لاحقاً لمتابعة أحدث خطب الجمعة والدروس الدينية.
             </p>
-            <Link
-              href="/admin/videos"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[linear-gradient(to_left,#050B14_0%,#0A1628_30%,#122849_65%,#1E447B_100%)] border border-[#D4AF85] text-[#FFF2D2] text-xs font-bold transition shadow-md"
-            >
-              الانتقال إلى لوحة تحكم الفيديوهات لإضافة فيديو
-            </Link>
           </div>
         )}
 

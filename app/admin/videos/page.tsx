@@ -40,7 +40,7 @@ import {
 const DEFAULT_CATEGORY_OPTIONS = [
   { id: "lessons", name: "دروس ومواعظ" },
   { id: "khutbah", name: "خطب الجمعة" },
-  { id: "recitations", name: "تلاوات خاشعة" },
+  { id: "recitations", name: "تلاوات قرآنية" },
   { id: "tours", name: "جولات ومناسبات" },
   { id: "interviews", name: "حوارات وبرامج" },
 ];
@@ -147,7 +147,10 @@ export default function AdminVideosPage() {
         setCategories(
           fetchedCategories.value.map((c) => ({
             id: c.slug || String(c.id),
-            name: c.name,
+            name:
+              c.slug === "recitations" || c.name === "تلاوات خاشعة"
+                ? "تلاوات قرآنية"
+                : c.name,
           }))
         );
       }
