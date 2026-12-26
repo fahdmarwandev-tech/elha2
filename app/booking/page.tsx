@@ -1658,7 +1658,7 @@ export default function BookingPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-[#DCE6F2] mb-1.5">
-                      {bookingType === "katbketab" ? "اسم الزوج وملاحظات الحفل" : "اسم المتوفى رحمه الله وملاحظات العزاء"}
+                      {bookingType === "katbketab" ? "اسم الزوج" : "اسم المتوفى رحمه الله وملاحظات العزاء"}
                     </label>
                     <input
                       type="text"
@@ -1666,7 +1666,7 @@ export default function BookingPage() {
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder={
                         bookingType === "katbketab"
-                          ? "مثال: اسم الزوج فقط، طلب مأذون..."
+                          ? "أدخل اسم الزوج"
                           : "مثال: المرحوم بإذن الله فلان الفلاني..."
                       }
                       className="w-full px-4 py-3 rounded-xl bg-white/[0.08] border border-white/25 text-white text-xs focus:outline-none focus:border-[#FFE8B8] transition"

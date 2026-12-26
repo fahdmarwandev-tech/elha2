@@ -2258,7 +2258,7 @@ export default function AdminBookingsPage() {
                 {/* Notes (Groom / Deceased Name & Notes) */}
                 <div>
                   <label className="block font-bold text-[#DCE6F2] mb-1.5">
-                    {editForm.bookingType === "3aza" ? "اسم المتوفى وملاحظات العزاء" : "اسم الزوج وملاحظات الحفل"}
+                    {editForm.bookingType === "3aza" ? "اسم المتوفى وملاحظات العزاء" : "اسم الزوج"}
                   </label>
                   <textarea
                     rows={3}
