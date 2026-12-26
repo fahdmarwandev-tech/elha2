@@ -662,6 +662,24 @@ export interface BookingInitiationResponse {
   booking: BookingResponse;
 }
 
+export interface AdminUpdateBookingRequest {
+  fullName?: string;
+  nationalId?: string;
+  phone?: string;
+  secondaryPhone?: string;
+  email?: string;
+  bookingType?: string;
+  eventDate?: string;
+  endDate?: string;
+  daysCount?: number;
+  startHour?: number;
+  endHour?: number;
+  totalAmount?: number;
+  notes?: string;
+  status?: string;
+  rejectionReason?: string;
+}
+
 export interface BlackoutResponse {
   id: number;
   hallId: number;
@@ -825,8 +843,8 @@ function formatHourAr(hour: number): string {
 }
 
 function buildFormattedTimeRange(isAza: boolean, startHour: number, endHour: number): string {
-  if (isAza && startHour === 12 && endHour === 18) {
-    return "من 12:00 ظهراً (الظهر) إلى 06:00 مساءً (المغرب)";
+  if (isAza && (startHour === 8 || startHour === 12) && endHour === 18) {
+    return "من الصباح حتى المغرب";
   }
   return `من ${formatHourAr(startHour)} إلى ${formatHourAr(endHour)}`;
 }
@@ -853,21 +871,21 @@ export function resolveReceiptImageUrl(url?: string): string | undefined {
 function normalizeBookingResponse(b: BookingResponse): BookingResponse {
   const isAza = isAzaBookingType(b.bookingType);
   const effectiveEnd =
-    b.endDate && b.endDate > b.eventDate
+    b.endDate && b.endDate >= b.eventDate
       ? b.endDate
       : isAza
       ? addDaysToIso(b.eventDate, 2)
       : b.eventDate;
   const reservedDates = buildReservedDatesRange(b.eventDate, effectiveEnd);
-  const startHour = b.startHour ?? (isAza ? 12 : 18);
+  const startHour = b.startHour ?? (isAza ? 8 : 18);
   const endHour = b.endHour ?? (isAza ? 18 : 22);
   return {
     ...b,
     bookingType: isAza ? "3aza" : "katbketab",
-    eventLabel: isAza ? "عزاء (3 أيام)" : "عقد قران",
+    eventLabel: isAza ? "عزاء (3 أيام)" : "عقد زواج",
     endDate: effectiveEnd,
     reservedDates,
-    daysCount: isAza ? 3 : Math.max(1, reservedDates.length),
+    daysCount: Math.max(1, reservedDates.length),
     startHour,
     endHour,
     durationHours: b.durationHours || Math.max(1, endHour - startHour),
@@ -1038,6 +1056,20 @@ export async function updateBookingStatus(
           ? { rejectionReason: rejectionReason.trim() }
           : {}),
       }),
+    }
+  );
+  return updated ? normalizeBookingResponse(updated) : updated;
+}
+
+export async function adminUpdateBooking(
+  id: number,
+  data: AdminUpdateBookingRequest
+): Promise<BookingResponse> {
+  const updated = await requestWithAuth<BookingResponse>(
+    `/api/v1/bookings/${id}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(data),
     }
   );
   return updated ? normalizeBookingResponse(updated) : updated;

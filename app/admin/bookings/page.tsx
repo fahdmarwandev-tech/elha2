@@ -38,6 +38,7 @@ import {
   Layers,
   Printer,
   Image as ImageIcon,
+  Pencil,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,6 +46,7 @@ import {
   getAllBookingsAdmin,
   getHallAvailability,
   updateBookingStatus,
+  adminUpdateBooking,
   deleteBooking,
   getHalls,
   updateHall,
@@ -133,12 +135,30 @@ export default function AdminBookingsPage() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
-  // Selected Booking details modal & Reject reason modal
+  // Selected Booking details modal, Edit modal & Reject reason modal
   const [selectedBookingModal, setSelectedBookingModal] = useState<BookingResponse | null>(null);
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
   const [rejectTargetBooking, setRejectTargetBooking] = useState<BookingResponse | null>(null);
   const [rejectionReasonInput, setRejectionReasonInput] = useState("");
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
+  const [editTargetBooking, setEditTargetBooking] = useState<BookingResponse | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({
+    fullName: "",
+    nationalId: "",
+    phone: "",
+    secondaryPhone: "",
+    email: "",
+    bookingType: "katbketab",
+    eventDate: "",
+    endDate: "",
+    startHour: 18,
+    endHour: 22,
+    totalAmount: 100,
+    status: "PENDING_APPROVAL",
+    rejectionReason: "",
+    notes: "",
+  });
 
   // Hall Settings state
   const [hall, setHall] = useState<HallResponse | null>(null);
@@ -271,6 +291,72 @@ export default function AdminBookingsPage() {
     setRejectTargetBooking(null);
     setRejectionReasonInput("");
     await handleStatusChange(targetId, "REJECTED", reason);
+  };
+
+  const openEditModal = (b: BookingResponse) => {
+    setEditTargetBooking(b);
+    setEditForm({
+      fullName: b.fullName || "",
+      nationalId: b.nationalId || "",
+      phone: b.phone || "",
+      secondaryPhone: b.secondaryPhone || "",
+      email: b.email || "",
+      bookingType: isAzaType(b.bookingType) ? "3aza" : "katbketab",
+      eventDate: b.eventDate || "",
+      endDate: b.endDate || b.eventDate || "",
+      startHour: b.startHour ?? (isAzaType(b.bookingType) ? 8 : 18),
+      endHour: b.endHour ?? (isAzaType(b.bookingType) ? 18 : 22),
+      totalAmount: b.totalAmount ?? 100,
+      status: b.status || "PENDING_APPROVAL",
+      rejectionReason: "",
+      notes: b.notes || "",
+    });
+  };
+
+  const handleSaveEditBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTargetBooking) return;
+    if (editForm.endDate && editForm.eventDate && editForm.endDate < editForm.eventDate) {
+      setStatusMessage({ type: "error", text: "تاريخ النهاية يجب أن يكون بعد أو مساوياً لتاريخ البداية." });
+      return;
+    }
+    if (Number(editForm.endHour) <= Number(editForm.startHour)) {
+      setStatusMessage({ type: "error", text: "ساعة الانتهاء يجب أن تكون بعد ساعة البدء." });
+      return;
+    }
+    try {
+      setSavingEdit(true);
+      const updated = await adminUpdateBooking(editTargetBooking.id, {
+        fullName: editForm.fullName.trim(),
+        nationalId: editForm.nationalId.trim(),
+        phone: editForm.phone.trim(),
+        secondaryPhone: editForm.secondaryPhone.trim(),
+        email: editForm.email.trim(),
+        bookingType: editForm.bookingType,
+        eventDate: editForm.eventDate,
+        endDate: editForm.endDate || editForm.eventDate,
+        startHour: Number(editForm.startHour),
+        endHour: Number(editForm.endHour),
+        totalAmount: Number(editForm.totalAmount),
+        status: editForm.status,
+        rejectionReason: editForm.status === "REJECTED" && editForm.rejectionReason.trim()
+          ? editForm.rejectionReason.trim()
+          : undefined,
+        notes: editForm.notes,
+      });
+      setBookings((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+      if (selectedBookingModal?.id === updated.id) {
+        setSelectedBookingModal(updated);
+      }
+      setEditTargetBooking(null);
+      loadAvailability(hall?.id || 1, currentYear, currentMonth);
+      setStatusMessage({ type: "success", text: `تم تحديث بيانات الحجز (${updated.code}) بنجاح.` });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "فشل تحديث بيانات الحجز";
+      setStatusMessage({ type: "error", text: msg });
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   // Handle delete booking
@@ -430,7 +516,7 @@ export default function AdminBookingsPage() {
             phone: "-",
             email: "-",
             bookingType: isAza ? "3aza" : "katbketab",
-            eventLabel: r.eventLabel || (isAza ? "عزاء (3 أيام)" : "عقد قران"),
+            eventLabel: r.eventLabel || (isAza ? "عزاء (3 أيام)" : "عقد زواج"),
             eventDate: r.eventDate,
             endDate: r.endDate,
             reservedDates: r.reservedDates,
@@ -441,7 +527,7 @@ export default function AdminBookingsPage() {
             formattedTimeRange: r.formattedTimeRange,
             appliedBufferHours: monthAvailability.bufferHours || 1,
             hourlyRate: hall?.hourlyRate || 20,
-            totalAmount: duration * daysCnt * (hall?.hourlyRate || 20),
+            totalAmount: 100,
             currency: hall?.currency || "ر.ع",
             status: r.status || "CONFIRMED",
             createdAt: new Date().toISOString(),
@@ -770,7 +856,7 @@ export default function AdminBookingsPage() {
                 <span className="text-2xl font-black text-[#DCE6F2] font-mono">{stats.completed}</span>
               </div>
               <div className="p-4 rounded-2xl bg-[#C59B63]/15 backdrop-blur-xl border border-[#D4AF85]/30">
-                <span className="text-[11px] font-semibold text-[#FFE8B8] block mb-1">عقد قران</span>
+                <span className="text-[11px] font-semibold text-[#FFE8B8] block mb-1">عقد زواج</span>
                 <span className="text-2xl font-black text-[#FFE8B8] font-mono">{stats.katbCount}</span>
               </div>
               <div className="p-4 rounded-2xl bg-sky-950/25 backdrop-blur-xl border border-sky-500/25">
@@ -942,7 +1028,7 @@ export default function AdminBookingsPage() {
                                       : "bg-[#D4AF85]/20 text-[#FFE8B8] border-[#D4AF85]/40"
                                   }`}
                                 >
-                                  {isAza ? "مجلس عزاء (3 أيام متتالية)" : "عقد قران (يوم واحد)"}
+                                  {isAza ? "مجلس عزاء (3 أيام متتالية)" : "عقد زواج (يوم واحد)"}
                                 </span>
                               </div>
 
@@ -953,8 +1039,8 @@ export default function AdminBookingsPage() {
                                 <div className="flex items-center justify-between text-[#FFF2D2] font-bold">
                                   <span>{isAza ? "التوقيت المحجوز يومياً:" : "التوقيت المحجوز:"}</span>
                                   <span className="text-[#FFE8B8]">
-                                    {isAza
-                                      ? "من 12:00 ظهراً (الظهر) إلى 06:00 مساءً (المغرب)"
+                                    {isAza && (b.startHour === 8 || b.startHour === 12) && b.endHour === 18
+                                      ? "من الصباح حتى المغرب"
                                       : `من ${formatHourShortAr(b.startHour)} إلى ${formatHourShortAr(b.endHour)}`}
                                   </span>
                                 </div>
@@ -968,8 +1054,8 @@ export default function AdminBookingsPage() {
                                 <div className="flex items-center justify-between text-[11px] font-bold text-sky-200">
                                   <span>
                                     {isAza
-                                      ? `الأيام الـ 3 المحجوزة للعزاء (اليوم المحدد: ${dayNumInRange} من 3):`
-                                      : "اليوم المحجوز لعقد القران:"}
+                                      ? `الأيام المحجوزة للعزاء (اليوم المحدد: ${dayNumInRange} من ${reservedDates.length}):`
+                                      : "اليوم المحجوز لعقد الزواج:"}
                                   </span>
                                   <span className="font-mono">{reservedDates.length} أيام</span>
                                 </div>
@@ -1036,6 +1122,13 @@ export default function AdminBookingsPage() {
                                 إلغاء
                               </button>
                             )}
+                            <button
+                              onClick={() => openEditModal(b)}
+                              className="px-2.5 py-1 rounded-lg bg-[#D4AF85]/20 hover:bg-[#D4AF85]/35 text-[#FFE8B8] text-[11px] font-bold border border-[#D4AF85]/40 transition cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>تعديل</span>
+                            </button>
                             <button
                               onClick={() => setSelectedBookingModal(b)}
                               className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold border border-white/20 transition cursor-pointer mr-auto"
@@ -1184,7 +1277,7 @@ export default function AdminBookingsPage() {
                     className="px-3.5 py-2 rounded-xl bg-white/[0.08] border border-white/25 text-xs text-white focus:outline-none focus:border-[#D4AF85] transition"
                   >
                     <option value="ALL" className="bg-[#050A14]">جميع المناسبات</option>
-                    <option value="katbketab" className="bg-[#050A14]">عقد قران</option>
+                    <option value="katbketab" className="bg-[#050A14]">عقد زواج</option>
                     <option value="3aza" className="bg-[#050A14]">مجلس عزاء</option>
                   </select>
 
@@ -1263,14 +1356,14 @@ export default function AdminBookingsPage() {
                                     : "bg-[#D4AF85]/20 text-[#FFE8B8] border-[#D4AF85]/40"
                                 }`}
                               >
-                                {isAza ? "مجلس عزاء (3 أيام)" : "عقد قران (يوم واحد)"}
+                                {isAza ? "مجلس عزاء (3 أيام)" : "عقد زواج (يوم واحد)"}
                               </span>
                             </td>
                             <td className="py-3.5 px-3 font-mono font-bold text-white">
-                              {isAza && reservedDates.length > 1 ? (
+                              {reservedDates.length > 1 ? (
                                 <div className="space-y-0.5">
                                   <span className="block text-[11px] text-sky-200">
-                                    من {reservedDates[0]} إلى {reservedDates[reservedDates.length - 1]} (3 أيام)
+                                    من {reservedDates[0]} إلى {reservedDates[reservedDates.length - 1]} ({reservedDates.length} أيام)
                                   </span>
                                   <span className="block text-[10px] text-white/75">
                                     {reservedDates.map((d, idx) => `يوم ${idx + 1}: ${d}`).join(" • ")}
@@ -1282,8 +1375,8 @@ export default function AdminBookingsPage() {
                             </td>
                             <td className="py-3.5 px-3 text-[#DCE6F2]">
                               <span className="block font-bold text-white">
-                                {isAza
-                                  ? "12:00 ظهراً - 06:00 مساءً (الظهر - المغرب)"
+                                {isAza && (b.startHour === 8 || b.startHour === 12) && b.endHour === 18
+                                  ? "من الصباح حتى المغرب"
                                   : `من ${formatHourShortAr(b.startHour)} إلى ${formatHourShortAr(b.endHour)}`}
                               </span>
                               <span className="block text-[10px] font-mono text-[#8EA3BF]">
@@ -1333,6 +1426,13 @@ export default function AdminBookingsPage() {
                                     </button>
                                   </>
                                 )}
+                                <button
+                                  onClick={() => openEditModal(b)}
+                                  className="p-1.5 rounded-lg bg-[#D4AF85]/20 hover:bg-[#D4AF85]/35 text-[#FFE8B8] border border-[#D4AF85]/40 transition cursor-pointer"
+                                  title="تعديل بيانات الحجز"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
                                 <button
                                   onClick={() => setSelectedBookingModal(b)}
                                   className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
@@ -1755,7 +1855,7 @@ export default function AdminBookingsPage() {
                 <div className="flex justify-between border-b border-white/10 pb-2">
                   <span className="text-[#8EA3BF]">نوع المناسبة:</span>
                   <span className="font-bold text-[#FFF2D2]">
-                    {isAzaType(selectedBookingModal.bookingType) ? "مجلس عزاء (3 أيام متتالية)" : "عقد قران (يوم واحد)"}
+                    {isAzaType(selectedBookingModal.bookingType) ? "مجلس عزاء (3 أيام متتالية)" : "عقد زواج (يوم واحد)"}
                   </span>
                 </div>
                 <div className="flex justify-between border-b border-white/10 pb-2">
@@ -1773,8 +1873,10 @@ export default function AdminBookingsPage() {
                     {isAzaType(selectedBookingModal.bookingType) ? "التوقيت اليومي المحجوز:" : "التوقيت المحجوز:"}
                   </span>
                   <span className="font-bold text-white">
-                    {isAzaType(selectedBookingModal.bookingType)
-                      ? `من 12:00 ظهراً (الظهر) إلى 06:00 مساءً (المغرب) — (${selectedBookingModal.startHour}:00 - ${selectedBookingModal.endHour}:00)`
+                    {isAzaType(selectedBookingModal.bookingType) &&
+                    (selectedBookingModal.startHour === 8 || selectedBookingModal.startHour === 12) &&
+                    selectedBookingModal.endHour === 18
+                      ? "من الصباح حتى المغرب"
                       : `من ${formatHourShortAr(selectedBookingModal.startHour)} حتى ${formatHourShortAr(selectedBookingModal.endHour)} (${selectedBookingModal.durationHours} ساعات)`}
                   </span>
                 </div>
@@ -1903,15 +2005,286 @@ export default function AdminBookingsPage() {
                     )}
                   </div>
 
-                  <button
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF85] to-[#FFE8B8] text-[#0A1628] font-black text-xs transition cursor-pointer shadow-md hover:scale-[1.02]"
-                  >
-                    <Printer className="w-4 h-4 text-[#0A1628]" />
-                    <span>طباعة السند</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => openEditModal(selectedBookingModal)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D4AF85]/20 hover:bg-[#D4AF85]/35 text-[#FFE8B8] border border-[#D4AF85]/40 font-bold text-xs transition cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>تعديل الحجز</span>
+                    </button>
+                    <button
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF85] to-[#FFE8B8] text-[#0A1628] font-black text-xs transition cursor-pointer shadow-md hover:scale-[1.02]"
+                    >
+                      <Printer className="w-4 h-4 text-[#0A1628]" />
+                      <span>طباعة السند</span>
+                    </button>
+                  </div>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Full Admin Edit Booking */}
+        {editTargetBooking && (
+          <div
+            onClick={() => setEditTargetBooking(null)}
+            className="fixed inset-0 z-[56] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-gradient-to-b from-[#0D1A2D] to-[#070F1E] border border-[#D4AF85]/50 rounded-3xl p-6 sm:p-8 shadow-2xl text-right space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-white/15 pb-3">
+                <div className="flex items-center gap-2 text-[#FFE8B8] font-black text-base sm:text-lg">
+                  <Pencil className="w-5 h-5 text-[#D4AF85]" />
+                  <span>تعديل بيانات الحجز ({editTargetBooking.code})</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditTargetBooking(null)}
+                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveEditBooking} className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Status */}
+                  <div>
+                    <label className="block font-bold text-[#FFE8B8] mb-1.5">حالة الحجز</label>
+                    <select
+                      value={editForm.status}
+                      onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white focus:outline-none focus:border-[#D4AF85]"
+                    >
+                      <option value="PENDING_APPROVAL" className="bg-[#050A14]">قيد المراجعة (PENDING_APPROVAL)</option>
+                      <option value="CONFIRMED" className="bg-[#050A14]">مؤكد (CONFIRMED)</option>
+                      <option value="REJECTED" className="bg-[#050A14]">مرفوض (REJECTED)</option>
+                      <option value="COMPLETED" className="bg-[#050A14]">منتهي ومكتمل (COMPLETED)</option>
+                      <option value="CANCELLED" className="bg-[#050A14]">ملغى (CANCELLED)</option>
+                    </select>
+                  </div>
+
+                  {/* Booking Type */}
+                  <div>
+                    <label className="block font-bold text-[#FFE8B8] mb-1.5">نوع المناسبة</label>
+                    <select
+                      value={editForm.bookingType}
+                      onChange={(e) => {
+                        const nextType = e.target.value;
+                        const nextEndDate =
+                          nextType === "3aza" && editForm.eventDate
+                            ? addDaysIso(editForm.eventDate, 2)
+                            : editForm.eventDate;
+                        setEditForm({
+                          ...editForm,
+                          bookingType: nextType,
+                          endDate: nextEndDate,
+                          startHour: nextType === "3aza" ? 8 : editForm.startHour,
+                          endHour: nextType === "3aza" ? 18 : editForm.endHour,
+                        });
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white focus:outline-none focus:border-[#D4AF85]"
+                    >
+                      <option value="katbketab" className="bg-[#050A14]">عقد زواج</option>
+                      <option value="3aza" className="bg-[#050A14]">مجلس عزاء</option>
+                    </select>
+                  </div>
+
+                  {/* Full Name */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">اسم صاحب الحجز *</label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.fullName}
+                      onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white focus:outline-none focus:border-[#D4AF85]"
+                    />
+                  </div>
+
+                  {/* National ID */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">الرقم المدني</label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={editForm.nationalId}
+                      onChange={(e) => setEditForm({ ...editForm, nationalId: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white focus:outline-none focus:border-[#D4AF85]"
+                    />
+                  </div>
+
+                  {/* Phone */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">رقم الهاتف *</label>
+                    <input
+                      type="tel"
+                      required
+                      dir="ltr"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white focus:outline-none focus:border-[#D4AF85]"
+                    />
+                  </div>
+
+                  {/* Secondary Phone */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">هاتف إضافي (اختياري)</label>
+                    <input
+                      type="tel"
+                      dir="ltr"
+                      value={editForm.secondaryPhone}
+                      onChange={(e) => setEditForm({ ...editForm, secondaryPhone: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white focus:outline-none focus:border-[#D4AF85]"
+                    />
+                  </div>
+
+                  {/* Email */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">البريد الإلكتروني</label>
+                    <input
+                      type="email"
+                      dir="ltr"
+                      value={editForm.email}
+                      onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white focus:outline-none focus:border-[#D4AF85]"
+                    />
+                  </div>
+
+                  {/* Total Amount */}
+                  <div>
+                    <label className="block font-bold text-[#FFE8B8] mb-1.5">المبلغ الإجمالي (ر.ع)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      required
+                      value={editForm.totalAmount}
+                      onChange={(e) => setEditForm({ ...editForm, totalAmount: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white font-mono focus:outline-none focus:border-[#D4AF85]"
+                    />
+                  </div>
+
+                  {/* Start Date */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">تاريخ البداية *</label>
+                    <input
+                      type="date"
+                      required
+                      value={editForm.eventDate}
+                      onChange={(e) => {
+                        const nextStart = e.target.value;
+                        const nextEnd =
+                          editForm.bookingType === "3aza" && nextStart
+                            ? addDaysIso(nextStart, 2)
+                            : !editForm.endDate || editForm.endDate < nextStart
+                            ? nextStart
+                            : editForm.endDate;
+                        setEditForm({ ...editForm, eventDate: nextStart, endDate: nextEnd });
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white font-mono focus:outline-none focus:border-[#D4AF85]"
+                    />
+                  </div>
+
+                  {/* End Date */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">تاريخ النهاية *</label>
+                    <input
+                      type="date"
+                      required
+                      value={editForm.endDate}
+                      onChange={(e) => setEditForm({ ...editForm, endDate: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white font-mono focus:outline-none focus:border-[#D4AF85]"
+                    />
+                  </div>
+
+                  {/* Start Hour */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">ساعة البدء (0 - 23)</label>
+                    <select
+                      value={editForm.startHour}
+                      onChange={(e) => setEditForm({ ...editForm, startHour: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white font-mono focus:outline-none focus:border-[#D4AF85]"
+                    >
+                      {Array.from({ length: 24 }, (_, h) => (
+                        <option key={h} value={h} className="bg-[#050A14]">
+                          {String(h).padStart(2, "0")}:00 ({formatHourShortAr(h)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* End Hour */}
+                  <div>
+                    <label className="block font-bold text-[#DCE6F2] mb-1.5">ساعة الانتهاء (1 - 24)</label>
+                    <select
+                      value={editForm.endHour}
+                      onChange={(e) => setEditForm({ ...editForm, endHour: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white font-mono focus:outline-none focus:border-[#D4AF85]"
+                    >
+                      {Array.from({ length: 24 }, (_, idx) => {
+                        const h = idx + 1;
+                        return (
+                          <option key={h} value={h} className="bg-[#050A14]">
+                            {String(h).padStart(2, "0")}:00 ({formatHourShortAr(h)})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Rejection reason if status set to REJECTED */}
+                {editForm.status === "REJECTED" && (
+                  <div>
+                    <label className="block font-bold text-rose-300 mb-1.5">
+                      سبب الرفض (اختياري — يُرسل للعميل إذا تغيرت الحالة إلى مرفوض)
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.rejectionReason}
+                      onChange={(e) => setEditForm({ ...editForm, rejectionReason: e.target.value })}
+                      placeholder="مثال: تعذر التحقق من الإيصال..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-rose-950/30 border border-rose-500/40 text-white focus:outline-none focus:border-rose-400"
+                    />
+                  </div>
+                )}
+
+                {/* Notes (Groom / Deceased Name & Notes) */}
+                <div>
+                  <label className="block font-bold text-[#DCE6F2] mb-1.5">
+                    {editForm.bookingType === "3aza" ? "اسم المتوفى وملاحظات العزاء" : "اسم الزوج وملاحظات الحفل"}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={editForm.notes}
+                    onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.08] border border-white/25 text-white focus:outline-none focus:border-[#D4AF85] resize-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/15">
+                  <button
+                    type="button"
+                    onClick={() => setEditTargetBooking(null)}
+                    className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition cursor-pointer"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF85] via-[#FFE8B8] to-[#C59B63] text-[#0A1628] font-black shadow-lg hover:scale-[1.01] transition cursor-pointer disabled:opacity-50"
+                  >
+                    {savingEdit ? "جاري الحفظ..." : "حفظ التعديلات"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

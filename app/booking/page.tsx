@@ -73,7 +73,7 @@ export default function BookingPage() {
     id: 1,
     name: "قاعة المجلس العام",
     slug: "main-majlis-hall",
-    description: "قاعة المجلس العام مجهزة بالكامل لكافة مناسبات عقد القران ومجالس العزاء",
+    description: "قاعة المجلس العام مجهزة بالكامل لكافة مناسبات عقد الزواج ومجالس العزاء",
     capacity: 700,
     hourlyRate: 20,
     currency: "ر.ع",
@@ -102,9 +102,8 @@ export default function BookingPage() {
   const [monthAvailability, setMonthAvailability] = useState<HourlyAvailabilityResponse | null>(null);
   const [nextMonthAvailability, setNextMonthAvailability] = useState<HourlyAvailabilityResponse | null>(null);
 
-  // Dhuhr & Maghrib window for 3aza (default 12:00 PM Dhuhr to 06:00 PM Maghrib)
-  const [dhuhrHour, setDhuhrHour] = useState<number>(12);
-  const [dhuhrTimeStr, setDhuhrTimeStr] = useState<string>("12:15 ظهراً");
+  // Morning & Maghrib window for 3aza (internal slot-blocking 08:00 to 18:00)
+  const AZA_START_HOUR = 8;
   const [maghribHour, setMaghribHour] = useState<number>(18);
   const [maghribTimeStr, setMaghribTimeStr] = useState<string>("06:05 مساءً");
 
@@ -259,20 +258,10 @@ export default function BookingPage() {
     }
   }, []);
 
-  // Fetch prayer times to get Dhuhr & Maghrib times accurately
+  // Fetch prayer times to get Maghrib time accurately
   useEffect(() => {
     getPrayerTimes()
       .then((pt) => {
-        if (pt?.dhuhr) {
-          const cleanD = pt.dhuhr.trim().split(" ")[0];
-          const partsD = cleanD.split(":");
-          const hd = parseInt(partsD[0], 10);
-          const md = partsD.length > 1 ? parseInt(partsD[1], 10) : 15;
-          if (!isNaN(hd) && hd >= 11 && hd <= 13) {
-            setDhuhrHour(hd);
-            setDhuhrTimeStr(`${String(hd).padStart(2, "0")}:${String(md).padStart(2, "0")} ظهراً`);
-          }
-        }
         if (pt?.maghrib) {
           const clean = pt.maghrib.trim().split(" ")[0];
           const parts = clean.split(":");
@@ -312,9 +301,6 @@ export default function BookingPage() {
     getHallAvailability(activeHall.id, currentYear, currentMonth)
       .then((res) => {
         setMonthAvailability(res);
-        if (res?.dhuhrHour && res.dhuhrHour >= 11 && res.dhuhrHour <= 13) {
-          setDhuhrHour(res.dhuhrHour);
-        }
         if (res?.maghribHour && res.maghribHour >= 16 && res.maghribHour <= 20) {
           setMaghribHour(res.maghribHour);
         }
@@ -383,8 +369,8 @@ export default function BookingPage() {
 
   // Allowed hour range based on bookingType:
   // - katbketab: full 24 hours (0 to 24, slots 0..23)
-  // - 3aza: strictly from Dhuhr time to Maghrib time (dhuhrHour to maghribHour, e.g. 12..18) for 3 days
-  const minAllowedStartHour = bookingType === "3aza" ? dhuhrHour : 0;
+  // - 3aza: fixed from Morning (8:00) to Maghrib (18:00) for 3 days (hidden from user)
+  const minAllowedStartHour = bookingType === "3aza" ? AZA_START_HOUR : 0;
   const maxAllowedEndHour = bookingType === "3aza" ? maghribHour : 24;
 
   // Compute status of each visible hour (minAllowedStartHour .. maxAllowedEndHour - 1) across all selectedDates
@@ -468,15 +454,15 @@ export default function BookingPage() {
           return "FULLY_BOOKED";
         }
 
-        const dhuhrToMaghribHours = (dayData.hours || []).filter(
-          (h) => h.hour >= dhuhrHour && h.hour < maghribHour
+        const azaHours = (dayData.hours || []).filter(
+          (h) => h.hour >= AZA_START_HOUR && h.hour < maghribHour
         );
-        if (dhuhrToMaghribHours.length > 0) {
-          // If any hour between Dhuhr and Maghrib is reserved (e.g. by katbketab or 3aza), 3aza (Dhuhr->Maghrib) is unavailable
-          const hasConflictInDhuhrMaghrib = dhuhrToMaghribHours.some(
+        if (azaHours.length > 0) {
+          // If any hour between Morning and Maghrib is reserved, 3aza is unavailable
+          const hasConflictInAzaWindow = azaHours.some(
             (h) => h.status !== "AVAILABLE"
           );
-          if (hasConflictInDhuhrMaghrib) {
+          if (hasConflictInAzaWindow) {
             return "FULLY_BOOKED";
           }
         }
@@ -517,15 +503,15 @@ export default function BookingPage() {
         }
       }
     }
-  }, [currentYear, currentMonth, daysInMonth, bookingType, availabilityByIsoDate, dhuhrHour, maghribHour]);
+  }, [currentYear, currentMonth, daysInMonth, bookingType, availabilityByIsoDate, maghribHour]);
 
   // Auto-adjust startHour & endHour when switching bookingType or selectedDay
   useEffect(() => {
     setIsPickingEndHour(false);
 
     if (bookingType === "3aza") {
-      // 3aza is always from Dhuhr time to Maghrib time for 3 days
-      setStartHour(dhuhrHour);
+      // 3aza is always fixed from Morning to Maghrib for 3 days
+      setStartHour(AZA_START_HOUR);
       setEndHour(maghribHour);
       return;
     }
@@ -552,7 +538,7 @@ export default function BookingPage() {
       setStartHour(s);
       setEndHour(e);
     }
-  }, [bookingType, dhuhrHour, maghribHour, minAllowedStartHour, maxAllowedEndHour, selectedDay, currentMonth, currentYear, visibleHourSlots]);
+  }, [bookingType, maghribHour, minAllowedStartHour, maxAllowedEndHour, selectedDay, currentMonth, currentYear, visibleHourSlots]);
 
   // Handle clicking an hour tile in the interactive grid (works just like selecting dates)
   const handleHourTileClick = (clickedHour: number) => {
@@ -562,8 +548,8 @@ export default function BookingPage() {
     setErrorMessage(null);
 
     if (bookingType === "3aza") {
-      // 3aza is from Dhuhr to Maghrib for 3 days
-      setStartHour(dhuhrHour);
+      // 3aza hours are locked (Morning to Maghrib)
+      setStartHour(AZA_START_HOUR);
       setEndHour(maghribHour);
       setIsPickingEndHour(false);
       return;
@@ -597,10 +583,9 @@ export default function BookingPage() {
     }
   };
 
-  // Dynamic calculation of duration and price
+  // Fixed flat fee: 100 OMR for marriage (regardless of hours) and 100 OMR total for 3aza (3 days)
   const dailyDurationHours = Math.max(1, endHour - startHour);
-  const totalDurationHours = Math.max(1, dailyDurationHours * daysCount);
-  const totalPrice = totalDurationHours * (activeHall.hourlyRate || 20);
+  const totalPrice = 100;
 
   const dailyDurationText =
     dailyDurationHours === 1
@@ -691,21 +676,17 @@ export default function BookingPage() {
       return;
     }
 
-    if (endHour <= startHour) {
+    const effectiveStartHour = bookingType === "3aza" ? AZA_START_HOUR : startHour;
+    const effectiveEndHour = bookingType === "3aza" ? maghribHour : endHour;
+
+    if (effectiveEndHour <= effectiveStartHour) {
       setErrorMessage("ساعة الانتهاء يجب أن تكون بعد ساعة البدء.");
       return;
     }
 
-    if (bookingType === "3aza" && (startHour < dhuhrHour || endHour > maghribHour)) {
+    if (!isRangeAvailable(effectiveStartHour, effectiveEndHour)) {
       setErrorMessage(
-        `مواعيد مجلس العزاء متاحة فقط من وقت صلاة الظهر (${formatShortHour(dhuhrHour)}) حتى أذان المغرب (${formatShortHour(maghribHour)}).`
-      );
-      return;
-    }
-
-    if (!isRangeAvailable(startHour, endHour)) {
-      setErrorMessage(
-        "القاعة محجوزة بالفعل في هذه الفترة (توجد قاعة واحدة فقط مشتركة لعقد القران والعزاء) — يرجى اختيار تاريخ أو وقت متاح."
+        "القاعة محجوزة بالفعل في هذه الفترة (توجد قاعة واحدة فقط مشتركة لعقد الزواج والعزاء) — يرجى اختيار تاريخ أو وقت متاح."
       );
       return;
     }
@@ -742,8 +723,8 @@ export default function BookingPage() {
         eventDate,
         endDate,
         daysCount,
-        startHour,
-        endHour,
+        startHour: effectiveStartHour,
+        endHour: effectiveEndHour,
         notes: notes.trim() || undefined,
         paymentReceiptImageUrl: uploadedReceiptUrl,
       });
@@ -785,7 +766,7 @@ export default function BookingPage() {
             }`}
           >
             <HeartHandshake className="w-4 h-4 text-[#D4AF85] relative z-10" />
-            <span className="relative z-10">حجز عقد قران</span>
+            <span className="relative z-10">حجز عقد زواج</span>
           </button>
           <button
             onClick={() => setBookingType("3aza")}
@@ -897,10 +878,12 @@ export default function BookingPage() {
               </div>
               <div className="flex justify-between border-b border-white/10 pb-2">
                 <span className="text-[#8EA3BF]">
-                  {confirmedBooking.bookingType === "3aza" ? "الساعات المحجوزة يومياً:" : "الساعات المحجوزة:"}
+                  {confirmedBooking.bookingType === "3aza" ? "توقيت العزاء:" : "الساعات المحجوزة:"}
                 </span>
                 <span className="font-bold text-white">
-                  من {formatShortHour(confirmedBooking.startHour)} حتى {formatShortHour(confirmedBooking.endHour)} ({confirmedBooking.durationHours} ساعات{confirmedBooking.bookingType === "3aza" ? " يومياً" : ""})
+                  {confirmedBooking.bookingType === "3aza"
+                    ? "من الصباح حتى المغرب"
+                    : `من ${formatShortHour(confirmedBooking.startHour)} حتى ${formatShortHour(confirmedBooking.endHour)} (${confirmedBooking.durationHours} ساعات)`}
                 </span>
               </div>
               <div className="flex justify-between border-b border-white/10 pb-2">
@@ -1171,53 +1154,66 @@ export default function BookingPage() {
                           <span className="text-[#FFE8B8] font-mono font-black ml-2">2.</span>
                           <span className="bg-[linear-gradient(to_left,#D4AF85_0%,#FFF2D2_50%,#B88E58_100%)] bg-clip-text text-transparent font-black inline-block pe-2 ps-1 py-0.5 leading-normal">
                             {bookingType === "3aza"
-                              ? "توقيت العزاء (من صلاة الظهر إلى صلاة المغرب)"
+                              ? "توقيت العزاء (من الصباح حتى المغرب)"
                               : "اختر الساعات بنفس طريقة اختيار التاريخ"}
                           </span>
                         </h2>
                         <p className="text-xs text-[#DCE6F2] mt-0.5">
                           {bookingType === "3aza"
-                            ? "يُحجز مجلس العزاء من وقت صلاة الظهر حتى أذان المغرب لمدة 3 أيام متتالية"
+                            ? "توقيت مجلس العزاء ثابت يومياً من الصباح حتى المغرب لمدة 3 أيام متتالية"
                             : isPickingEndHour
                             ? `تم تحديد البداية (${formatShortHour(startHour)}) — اضغط الآن على ساعة النهاية لتوسيع الفترة`
                             : "اضغط على ساعة البدء ثم اضغط على ساعة الانتهاء لتحديد الفترة المطلوبة"}
                         </p>
                       </div>
                       <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#D4AF85]/20 text-[#FFE8B8] border border-[#D4AF85]/30">
-                        {activeHall.hourlyRate} {activeHall.currency || "ر.ع"} / ساعة
+                        {bookingType === "3aza"
+                          ? `100 ${activeHall.currency || "ر.ع"} (لـ 3 أيام)`
+                          : `رسوم ثابتة: 100 ${activeHall.currency || "ر.ع"}`}
                       </span>
                     </div>
 
-                    {/* Mode Banner: 24 Hours for Katb Ketab vs Dhuhr to Maghrib Only for 3aza */}
+                    {/* Mode Banner: 24 Hours for Marriage vs Fixed Morning-to-Maghrib for 3aza */}
                     {bookingType === "3aza" ? (
-                      <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-xs text-[#FFE8B8] flex items-center gap-2.5">
-                        <Sun className="w-4 h-4 text-amber-300 shrink-0" />
-                        <span>
-                          مجلس العزاء متاح <strong>من صلاة الظهر ({dhuhrTimeStr}) حتى أذان المغرب ({maghribTimeStr})</strong> لمدة 3 أيام — ولا يتاح إذا كانت القاعة محجوزة لعقد قران أو عزاء في هذا الوقت لأنها قاعة واحدة فقط.
-                        </span>
+                      <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-sm text-[#FFF2D2] space-y-3">
+                        <div className="flex items-center gap-2.5 text-[#FFE8B8] font-black">
+                          <Sun className="w-5 h-5 text-amber-300 shrink-0" />
+                          <span>مواعيد مجلس العزاء: من الصباح حتى المغرب</span>
+                        </div>
+                        <p className="text-xs text-[#DCE6F2] leading-relaxed">
+                          يُحجز مجلس العزاء لمدة <strong>3 أيام متتالية</strong> بشكل ثابت <strong>من الصباح حتى المغرب</strong> دون الحاجة لاختيار ساعات محددة، وبسعر إجمالي ثابت <strong>100 {activeHall.currency || "ر.ع"}</strong> للأيام الثلاثة كاملة.
+                        </p>
+                        <div className="pt-2 border-t border-amber-400/20 flex flex-wrap items-center justify-between gap-2 text-xs text-[#FFE8B8]">
+                          <span>الأيام المحددة:</span>
+                          <span className="font-bold">{selectedDateSummaryText}</span>
+                        </div>
                       </div>
                     ) : (
                       <div className="p-3 rounded-2xl bg-white/[0.06] border border-white/15 text-xs text-[#DCE6F2] flex items-center gap-2.5">
                         <Clock className="w-4 h-4 text-[#D4AF85] shrink-0" />
                         <span>
-                          جميع ساعات اليوم (<strong>٢٤ ساعة</strong>) متاحة لحجز عقد القران (الساعات المحجوزة لعقد قران أو عزاء تظهر غير متاحة لأنها قاعة واحدة).
+                          جميع ساعات اليوم (<strong>٢٤ ساعة</strong>) متاحة لحجز عقد الزواج برسوم ثابتة <strong>100 {activeHall.currency || "ر.ع"}</strong> مهما كان عدد الساعات (الساعات المحجوزة لعقد زواج أو عزاء تظهر غير متاحة لأنها قاعة واحدة).
                         </span>
                       </div>
                     )}
 
-                    {/* Conflict Alert if selected day(s) have a reservation in the Dhuhr-Maghrib / selected range */}
-                    {!isRangeAvailable(startHour, endHour) && (
+                    {/* Conflict Alert if selected day(s) have a reservation */}
+                    {!isRangeAvailable(
+                      bookingType === "3aza" ? AZA_START_HOUR : startHour,
+                      bookingType === "3aza" ? maghribHour : endHour
+                    ) && (
                       <div className="p-3 rounded-2xl bg-red-950/60 border border-red-500/50 text-xs text-red-200 flex items-center gap-2.5">
                         <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
                         <span>
                           {bookingType === "3aza"
-                            ? "القاعة محجوزة بالفعل خلال فترة الظهر إلى المغرب في أحد الأيام الثلاثة المحددة (لعقد قران أو عزاء) — يرجى اختيار تاريخ آخر متاح."
+                            ? "القاعة محجوزة بالفعل خلال أحد الأيام الثلاثة المحددة (لعقد زواج أو عزاء) — يرجى اختيار تاريخ آخر متاح."
                             : "توجد ساعات محجوزة في الفترة المحددة — يرجى اختيار ساعات متاحة."}
                         </span>
                       </div>
                     )}
 
-                    {/* Interactive Hour Tiles Grid (matching the Calendar date picker) */}
+                    {/* Interactive Hour Tiles Grid (only shown for Marriage / katbketab; hidden for 3aza) */}
+                    {bookingType !== "3aza" && (
                     <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
                       {visibleHourSlots.map(({ hour, status }) => {
                         const isAvailable = status === "AVAILABLE";
@@ -1246,8 +1242,6 @@ export default function BookingPage() {
                           } else {
                             subLabel = "ضمن الفترة";
                           }
-                        } else if (bookingType === "3aza" && hour === maghribHour - 1) {
-                          subLabel = "حتى المغرب";
                         }
 
                         return (
@@ -1287,25 +1281,30 @@ export default function BookingPage() {
                         );
                       })}
                     </div>
+                    )}
                   </div>
 
-                  {/* Dynamic Price & Duration Calculation */}
+                  {/* Fixed Price & Summary Calculation */}
                   <div className="p-4 rounded-2xl bg-white/[0.06] border border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-auto">
                     <div className="space-y-0.5">
                       <span className="block text-[11px] text-[#8EA3BF]">
-                        {bookingType === "3aza" ? "الفترة اليومية (لمدة 3 أيام متتالية):" : "إجمالي مدة الحجز:"}
+                        {bookingType === "3aza" ? "توقيت العزاء (لمدة 3 أيام متتالية):" : "إجمالي مدة الحجز:"}
                       </span>
                       <span className="text-xs sm:text-sm font-bold text-white block">
-                        {dailyDurationText}{bookingType === "3aza" ? " يومياً" : ""} (من {formatShortHour(startHour)} إلى {formatShortHour(endHour)})
+                        {bookingType === "3aza"
+                          ? "من الصباح حتى المغرب"
+                          : `${dailyDurationText} (من ${formatShortHour(startHour)} إلى ${formatShortHour(endHour)})`}
                       </span>
                       {bookingType === "3aza" && (
                         <span className="text-[11px] text-[#FFE8B8] font-semibold block">
-                          إجمالي الساعات لـ 3 أيام: {totalDurationHours} ساعة ({selectedDateSummaryText})
+                          {selectedDateSummaryText}
                         </span>
                       )}
                     </div>
                     <div className="text-right sm:text-left shrink-0">
-                      <span className="block text-[11px] text-[#8EA3BF]">إجمالي الرسوم:</span>
+                      <span className="block text-[11px] text-[#8EA3BF]">
+                        {bookingType === "3aza" ? "إجمالي الرسوم (للأيام الـ 3):" : "إجمالي الرسوم (سعر ثابت):"}
+                      </span>
                       <span className="text-lg font-black text-emerald-400 font-mono">
                         {totalPrice} {activeHall.currency || "ر.ع"}
                       </span>
@@ -1336,8 +1335,8 @@ export default function BookingPage() {
               <div className="pt-2 border-t border-white/15">
                 <span className="text-[11px] text-[#FFE8B8]">
                   {bookingType === "3aza"
-                    ? `مواعيد العزاء: متاح حتى أذان المغرب (${maghribTimeStr})`
-                    : "ساعات الاستقبال لعقد القران: متاح ٢٤ ساعة"}
+                    ? "مواعيد العزاء: من الصباح حتى المغرب (لمدة 3 أيام متتالية)"
+                    : "ساعات الاستقبال لعقد الزواج: متاح ٢٤ ساعة"}
                 </span>
               </div>
             </div>
@@ -1659,7 +1658,7 @@ export default function BookingPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-[#DCE6F2] mb-1.5">
-                      {bookingType === "katbketab" ? "اسما العروسين وملاحظات الحفل" : "اسم المتوفى رحمه الله وملاحظات العزاء"}
+                      {bookingType === "katbketab" ? "اسم الزوج وملاحظات الحفل" : "اسم المتوفى رحمه الله وملاحظات العزاء"}
                     </label>
                     <input
                       type="text"
@@ -1667,7 +1666,7 @@ export default function BookingPage() {
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder={
                         bookingType === "katbketab"
-                          ? "مثال: اسم العروسين، طلب مأذون..."
+                          ? "مثال: اسم الزوج فقط، طلب مأذون..."
                           : "مثال: المرحوم بإذن الله فلان الفلاني..."
                       }
                       className="w-full px-4 py-3 rounded-xl bg-white/[0.08] border border-white/25 text-white text-xs focus:outline-none focus:border-[#FFE8B8] transition"
@@ -1679,23 +1678,17 @@ export default function BookingPage() {
                     <div className="flex justify-between">
                       <span>المناسبة وتاريخها:</span>
                       <span className="font-bold text-[#FFF2D2]">
-                        {bookingType === "katbketab" ? "عقد قران" : "مجلس عزاء (3 أيام)"} • {selectedDateSummaryText}
+                        {bookingType === "katbketab" ? "عقد زواج" : "مجلس عزاء (3 أيام)"} • {selectedDateSummaryText}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span>{bookingType === "3aza" ? "الساعات المحجوزة يومياً:" : "الساعات المحجوزة:"}</span>
+                      <span>{bookingType === "3aza" ? "توقيت العزاء:" : "الساعات المحجوزة:"}</span>
                       <span className="font-bold text-[#FFE8B8]">
-                        من {formatShortHour(startHour)} إلى {formatShortHour(endHour)} ({dailyDurationText}{bookingType === "3aza" ? " يومياً" : ""})
+                        {bookingType === "3aza"
+                          ? "من الصباح حتى المغرب (3 أيام متتالية)"
+                          : `من ${formatShortHour(startHour)} إلى ${formatShortHour(endHour)} (${dailyDurationText})`}
                       </span>
                     </div>
-                    {bookingType === "3aza" && (
-                      <div className="flex justify-between">
-                        <span>إجمالي عدد الأيام والساعات:</span>
-                        <span className="font-bold text-[#FFE8B8]">
-                          3 أيام متتالية × {dailyDurationHours} ساعات = {totalDurationHours} ساعة
-                        </span>
-                      </div>
-                    )}
                     <div className="flex justify-between">
                       <span>فترة التجهيز المخصصة (Buffer):</span>
                       <span className="font-bold text-[#FFE8B8]">

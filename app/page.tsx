@@ -907,7 +907,7 @@ export default function Home() {
                 </span>
                 <div>
                   <h3 className="text-3xl font-extrabold font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent inline-block px-3 pt-1 pb-3 leading-[1.45]">
-                    حجز قاعات المناسبات (عقد قران وعزاء)
+                    حجز قاعات المناسبات (عقد زواج وعزاء)
                   </h3>
                 </div>
                 <p className="text-sm text-[#8EA3BF] mt-1 max-w-2xl">
@@ -942,7 +942,7 @@ export default function Home() {
                     <HeartHandshake className="w-6 h-6 text-[#D4AF85]" />
                   </div>
                   <h4 className="text-xl font-bold font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#FAF7F0] group-hover:to-[#D4AF85] bg-clip-text text-transparent transition-colors mb-2 inline-block px-2 pt-1 pb-2.5 leading-[1.55]">
-                    حجز عقد قران
+                    حجز عقد زواج
                   </h4>
                   <p className="text-xs text-[#8EA3BF] leading-relaxed mb-4">
                     أجواء مباركة وفخامة تليق بيومكم السعيد، مع قاعات مجهزة بكافة متطلبات الإشهار، ضيافة راقية، وتوثيق مرئي.
@@ -958,7 +958,7 @@ export default function Home() {
                   className="w-full py-3 rounded-full bg-[linear-gradient(to_left,#050B14_0%,#0A1628_30%,#122849_65%,#1E447B_100%)] border border-[#D4AF85]/80 hover:border-[#D4AF85] text-[#FFF2D2] font-black text-xs transition shadow-[0_10px_25px_-4px_rgba(0,0,0,0.8),0_0_15px_rgba(212,175,133,0.3)] flex items-center justify-center gap-2 active:scale-95"
                 >
                   <Calendar className="w-4 h-4 text-[#D4AF85]" />
-                  <span>احجز موعد عقد القران (التقويم)</span>
+                  <span>احجز موعد عقد الزواج (التقويم)</span>
                 </Link>
               </div>
 
