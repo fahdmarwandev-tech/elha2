@@ -104,7 +104,6 @@ export default function BookingPage() {
   const [selectedDay, setSelectedDay] = useState<number>(() => new Date().getDate());
   const [monthAvailability, setMonthAvailability] = useState<HourlyAvailabilityResponse | null>(null);
   const [nextMonthAvailability, setNextMonthAvailability] = useState<HourlyAvailabilityResponse | null>(null);
-  const [calendarHint, setCalendarHint] = useState<string | null>(null);
 
   // Morning & Maghrib window for 3aza (internal slot-blocking 08:00 to 18:00)
   const AZA_START_HOUR = 8;
@@ -302,24 +301,22 @@ export default function BookingPage() {
   // Reusable availability fetcher for current month & next month (shared 1-hall state)
   const refreshAvailability = React.useCallback(() => {
     if (!activeHall?.id) return;
+    getHallAvailability(activeHall.id, currentYear, currentMonth)
+      .then((res) => {
+        setMonthAvailability(res);
+        if (res?.maghribHour && res.maghribHour >= 16 && res.maghribHour <= 20) {
+          setMaghribHour(res.maghribHour);
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not load availability:", err);
+      });
+
     const nextM = currentMonth === 12 ? 1 : currentMonth + 1;
     const nextY = currentMonth === 12 ? currentYear + 1 : currentYear;
-
-    Promise.all([
-      getHallAvailability(activeHall.id, currentYear, currentMonth).catch((err) => {
-        console.warn("Could not load availability:", err);
-        return null;
-      }),
-      getHallAvailability(activeHall.id, nextY, nextM).catch(() => null),
-    ]).then(([currRes, nextRes]) => {
-      if (currRes) {
-        setMonthAvailability(currRes);
-        if (currRes?.maghribHour && currRes.maghribHour >= 16 && currRes.maghribHour <= 20) {
-          setMaghribHour(currRes.maghribHour);
-        }
-      }
-      setNextMonthAvailability(nextRes);
-    });
+    getHallAvailability(activeHall.id, nextY, nextM)
+      .then((res) => setNextMonthAvailability(res))
+      .catch(() => setNextMonthAvailability(null));
   }, [activeHall?.id, currentYear, currentMonth]);
 
   // Fetch availability for current month & next month (and when switching bookingType)
@@ -452,64 +449,49 @@ export default function BookingPage() {
     return day < today.day;
   };
 
-  // Helper to check if a single ISO date itself conflicts with a 3aza window (Morning..Maghrib + after-only buffer)
-  const isIsoDateBlockedForAza = (iso: string): boolean => {
-    const dayData = availabilityByIsoDate.get(iso);
-    if (!dayData) return false;
-
-    if (dayData.status === "FULLY_BOOKED" && (!dayData.hours || dayData.hours.length === 0)) {
-      return true;
-    }
-
-    const azaHours = (dayData.hours || []).filter(
-      (h) => h.hour >= AZA_START_HOUR && h.hour < maghribHour
-    );
-    if (azaHours.length > 0) {
-      const hasConflictInAzaWindow = azaHours.some((h) => h.status !== "AVAILABLE");
-      const azaBufferEnd = Math.min(maghribHour + effectiveBufferHours, 24);
-      const hasConflictInAzaBuffer =
-        effectiveBufferHours > 0 &&
-        (dayData.hours || []).some(
-          (h) =>
-            h.hour >= maghribHour &&
-            h.hour < azaBufferEnd &&
-            (h.status === "BOOKED" || h.status === "PENDING")
-        );
-      if (hasConflictInAzaWindow || hasConflictInAzaBuffer) {
-        return true;
-      }
-    }
-    return false;
-  };
-
   // Helper to check if a calendar day `day` can be selected
   // - Any day strictly before today is "PAST" (greyed out and cannot be pressed).
-  // - For 3aza: distinguishes:
-  //   * "FULLY_BOOKED": day itself is booked/blocked during Morning..Maghrib.
-  //   * "CANNOT_START": day itself is FREE (can be Day 2 or Day 3 of an earlier 3aza),
-  //     but cannot START a 3-day 3aza because day+1 or day+2 has a conflicting reservation.
-  //   * "AVAILABLE": all 3 days (day, day+1, day+2) are free for 3aza.
+  // - For 3aza: 3aza is from Dhuhr to Maghrib for 3 days (`day`, `day+1`, `day+2`).
+  //   If the hall is reserved (by katbketab or 3aza) during ANY hour of Dhuhr..Maghrib on any of the 3 days,
+  //   then that 3-day range is NOT available for 3aza ("FULLY_BOOKED").
   // - For katbketab: checks all 24 hours on `day`.
-  const getCalendarDayStatus = (
-    day: number
-  ): "PAST" | "AVAILABLE" | "PARTIALLY_BOOKED" | "CANNOT_START" | "FULLY_BOOKED" => {
+  const getCalendarDayStatus = (day: number): "PAST" | "AVAILABLE" | "PARTIALLY_BOOKED" | "FULLY_BOOKED" => {
     if (isPastCalendarDay(day, currentMonth, currentYear)) {
       return "PAST";
     }
 
     if (bookingType === "3aza") {
-      const isos: string[] = [];
       for (let i = 0; i < 3; i++) {
         const dt = new Date(currentYear, currentMonth - 1, day + i);
-        isos.push(
-          `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`
+        const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+        const dayData = availabilityByIsoDate.get(iso);
+        if (!dayData) continue;
+
+        if (dayData.status === "FULLY_BOOKED" && (!dayData.hours || dayData.hours.length === 0)) {
+          return "FULLY_BOOKED";
+        }
+
+        const azaHours = (dayData.hours || []).filter(
+          (h) => h.hour >= AZA_START_HOUR && h.hour < maghribHour
         );
-      }
-      if (isIsoDateBlockedForAza(isos[0])) {
-        return "FULLY_BOOKED";
-      }
-      if (isIsoDateBlockedForAza(isos[1]) || isIsoDateBlockedForAza(isos[2])) {
-        return "CANNOT_START";
+        if (azaHours.length > 0) {
+          // If any hour between Morning and Maghrib is reserved, or post-aza buffer collides with a booking, 3aza is unavailable
+          const hasConflictInAzaWindow = azaHours.some(
+            (h) => h.status !== "AVAILABLE"
+          );
+          const azaBufferEnd = Math.min(maghribHour + effectiveBufferHours, 24);
+          const hasConflictInAzaBuffer =
+            effectiveBufferHours > 0 &&
+            (dayData.hours || []).some(
+              (h) =>
+                h.hour >= maghribHour &&
+                h.hour < azaBufferEnd &&
+                (h.status === "BOOKED" || h.status === "PENDING")
+            );
+          if (hasConflictInAzaWindow || hasConflictInAzaBuffer) {
+            return "FULLY_BOOKED";
+          }
+        }
       }
       return "AVAILABLE";
     }
@@ -543,21 +525,10 @@ export default function BookingPage() {
     return "AVAILABLE";
   };
 
-  const selectedDayStatus = getCalendarDayStatus(selectedDay);
-  const isSelectedStartValid =
-    selectedDay <= daysInMonth &&
-    (selectedDayStatus === "AVAILABLE" || selectedDayStatus === "PARTIALLY_BOOKED");
-
-  // Auto-advance selectedDay if it falls on a PAST, FULLY_BOOKED, CANNOT_START day, or exceeds daysInMonth
+  // Auto-advance selectedDay if it falls on a PAST day, FULLY_BOOKED day, or exceeds daysInMonth
   useEffect(() => {
-    setCalendarHint(null);
     const status = getCalendarDayStatus(selectedDay);
-    if (
-      selectedDay > daysInMonth ||
-      status === "PAST" ||
-      status === "FULLY_BOOKED" ||
-      status === "CANNOT_START"
-    ) {
+    if (selectedDay > daysInMonth || status === "PAST" || status === "FULLY_BOOKED") {
       for (let d = 1; d <= daysInMonth; d++) {
         const st = getCalendarDayStatus(d);
         if (st === "AVAILABLE" || st === "PARTIALLY_BOOKED") {
@@ -568,7 +539,7 @@ export default function BookingPage() {
         }
       }
     }
-  }, [currentYear, currentMonth, daysInMonth, bookingType, availabilityByIsoDate, maghribHour, effectiveBufferHours]);
+  }, [currentYear, currentMonth, daysInMonth, bookingType, availabilityByIsoDate, maghribHour]);
 
   // Auto-adjust startHour & endHour when switching bookingType or selectedDay
   useEffect(() => {
@@ -750,15 +721,6 @@ export default function BookingPage() {
 
     if (isPastCalendarDay(selectedDay, currentMonth, currentYear)) {
       setErrorMessage("لا يمكن الحجز في تاريخ فائت — يرجى اختيار تاريخ من اليوم فصاعداً.");
-      return;
-    }
-
-    if (!isSelectedStartValid) {
-      setErrorMessage(
-        bookingType === "3aza"
-          ? "لا تتوفر 3 أيام متتالية بدءاً من التاريخ المحدد بسبب تعارض مع حجز آخر — يرجى اختيار تاريخ متاح أو الانتقال للشهر التالي."
-          : "التاريخ المحدد غير متاح للحجز — يرجى اختيار تاريخ متاح."
-      );
       return;
     }
 
@@ -1109,38 +1071,15 @@ export default function BookingPage() {
 
                     {/* 3-Day Selection Banner for 3aza */}
                     {bookingType === "3aza" && (
-                      isSelectedStartValid ? (
-                        <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-[#D4AF85]/15 border border-[#D4AF85]/40 flex items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-2 text-[#FFF2D2] font-bold">
-                            <CalendarIcon className="w-4 h-4 text-[#FFE8B8] shrink-0" />
-                            <span>تحديد 3 أيام متتالية للعزاء:</span>
-                          </div>
-                          <span className="font-bold text-[#FFE8B8]">
-                            {selectedDateSummaryText}
-                          </span>
+                      <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-[#D4AF85]/15 border border-[#D4AF85]/40 flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 text-[#FFF2D2] font-bold">
+                          <CalendarIcon className="w-4 h-4 text-[#FFE8B8] shrink-0" />
+                          <span>تحديد 3 أيام متتالية للعزاء:</span>
                         </div>
-                      ) : (
-                        <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-100">
-                          <div className="flex items-center gap-2 font-bold">
-                            <AlertCircle className="w-4 h-4 text-amber-300 shrink-0" />
-                            <span>لا تتوفر 3 أيام متتالية للبدء في هذا الشهر — يرجى الانتقال إلى الشهر التالي.</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (currentMonth === 12) {
-                                setCurrentMonth(1);
-                                setCurrentYear((y) => y + 1);
-                              } else {
-                                setCurrentMonth((m) => m + 1);
-                              }
-                            }}
-                            className="px-3 py-1 rounded-lg bg-[#D4AF85]/25 hover:bg-[#D4AF85]/40 border border-[#D4AF85]/50 text-[#FFE8B8] font-bold transition cursor-pointer"
-                          >
-                            الشهر التالي
-                          </button>
-                        </div>
-                      )
+                        <span className="font-bold text-[#FFE8B8]">
+                          {selectedDateSummaryText}
+                        </span>
+                      </div>
                     )}
 
                     {/* Weekday names */}
@@ -1165,43 +1104,27 @@ export default function BookingPage() {
                         const dayStatus = getCalendarDayStatus(day);
                         const isPast = dayStatus === "PAST";
                         const isFullyBooked = dayStatus === "FULLY_BOOKED";
-                        const isCannotStart = dayStatus === "CANNOT_START";
                         const isPartiallyBooked = dayStatus === "PARTIALLY_BOOKED";
-                        const isHardDisabled = isPast || isFullyBooked;
+                        const isDisabled = isPast || isFullyBooked;
 
-                        // Allow free-but-cannot-start days (e.g. Dec 30 when Jan 1 is booked)
-                        // to light up properly as Day 2 or Day 3 of an earlier valid 3-day 3aza!
-                        const selectedIdx =
-                          isSelectedStartValid && !isHardDisabled
-                            ? selectedDates.findIndex(
-                                (sd) => sd.year === currentYear && sd.month === currentMonth && sd.day === day
-                              )
-                            : -1;
+                        const selectedIdx = !isDisabled
+                          ? selectedDates.findIndex(
+                              (sd) => sd.year === currentYear && sd.month === currentMonth && sd.day === day
+                            )
+                          : -1;
                         const isSelected = selectedIdx !== -1;
 
                         return (
                           <button
                             key={day}
                             type="button"
-                            disabled={isHardDisabled}
-                            aria-disabled={isHardDisabled || isCannotStart}
-                            title={
-                              isCannotStart
-                                ? "اليوم نفسه متاح ضمن حجز سابق، لكن لا يمكن بدء عزاء (3 أيام) منه لوجود حجز خلال اليومين التاليين"
-                                : undefined
-                            }
+                            disabled={isDisabled}
                             onClick={() => {
-                              if (isHardDisabled) return;
-                              if (isCannotStart) {
-                                setCalendarHint(
-                                  `لا يمكن بدء حجز العزاء (3 أيام) يوم ${day} ${currentMonthName} لوجود حجز قائم خلال اليومين التاليين. يمكنك اختيار يوم أسبق تكتمل أيامه الـ 3 قبل الحجز القادم.`
-                                );
-                                return;
+                              if (!isDisabled) {
+                                setSelectedDay(day);
                               }
-                              setCalendarHint(null);
-                              setSelectedDay(day);
                             }}
-                            onMouseMove={isHardDisabled || isCannotStart ? undefined : handleButtonMouseMove}
+                            onMouseMove={isDisabled ? undefined : handleButtonMouseMove}
                             className={`relative group overflow-hidden h-11 sm:h-12 rounded-xl text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center ${
                               isSelected
                                 ? "bg-gradient-to-br from-[#D4AF85]/60 via-white/30 to-[#122849]/75 border-2 border-[#FFF0C8] text-[#FFF9E6] shadow-lg scale-105 z-10 cursor-pointer"
@@ -1209,8 +1132,6 @@ export default function BookingPage() {
                                 ? "bg-slate-600/25 text-slate-400/40 border border-slate-500/20 cursor-not-allowed select-none opacity-55"
                                 : isFullyBooked
                                 ? "bg-black/40 text-white/30 cursor-not-allowed line-through border border-white/5"
-                                : isCannotStart
-                                ? "bg-amber-950/25 text-amber-200/55 border border-dashed border-amber-400/35 cursor-not-allowed"
                                 : isPartiallyBooked
                                 ? "bg-amber-400/[0.15] text-[#FFF3D6] border border-amber-300/40 hover:bg-amber-400/[0.25] cursor-pointer"
                                 : "bg-white/[0.08] hover:bg-white/[0.2] text-white border border-white/20 cursor-pointer"
@@ -1230,17 +1151,8 @@ export default function BookingPage() {
                       })}
                     </div>
 
-                    {/* Friendly feedback when user taps a CANNOT_START day */}
-                    {calendarHint && bookingType === "3aza" && (
-                      <div className="mt-3 px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-[11px] text-amber-100 flex items-start gap-2 text-right leading-relaxed">
-                        <Info className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-                        <span>{calendarHint}</span>
-                      </div>
-                    )}
-
                     {/* Spillover notice if Day 2 or Day 3 is in next month */}
                     {bookingType === "3aza" &&
-                      isSelectedStartValid &&
                       selectedDates.some((sd) => sd.month !== currentMonth || sd.year !== currentYear) && (
                         <div className="mt-3 px-3 py-2 rounded-xl bg-white/[0.06] border border-white/15 text-[11px] text-[#FFE8B8] text-center">
                           يمتد الحجز إلى الشهر التالي:{" "}
@@ -1265,12 +1177,6 @@ export default function BookingPage() {
                       <span className="w-3 h-3 rounded-full bg-amber-400" />
                       <span>متاح جزئياً</span>
                     </span>
-                    {bookingType === "3aza" && (
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-3 h-3 rounded-full bg-amber-950/60 border border-dashed border-amber-400/70" />
-                        <span className="text-amber-200/75">لا يكفي 3 أيام متتالية</span>
-                      </span>
-                    )}
                     <span className="flex items-center gap-1.5">
                       <span className="w-3 h-3 rounded-full bg-black/50 border border-white/20" />
                       <span className="text-white/40">محجوز / مغلق</span>
