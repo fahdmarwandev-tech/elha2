@@ -3,6 +3,9 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import Navbar from "@/components/Navbar";
 import MajlisShaderBackground from "@/components/MajlisShaderBackground";
+import BankMuscatPaymentCard, {
+  BANK_MUSCAT_DETAILS,
+} from "@/components/BankMuscatPaymentCard";
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -1520,7 +1523,7 @@ export default function BookingPage() {
                       </span>
                     </h2>
                     <p className="text-xs text-[#8EA3BF] mt-1">
-                      الخطوة النهائية: التحويل عبر رمز QR وإرفاق لقطة شاشة لإثبات التحويل
+                      الخطوة النهائية: التحويل عبر رمز QR أو رقم الحساب وإرفاق لقطة شاشة لإثبات التحويل
                     </p>
                   </div>
                   <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
@@ -1703,12 +1706,12 @@ export default function BookingPage() {
                     </div>
                   </div>
 
-                  {/* Payment Proof / QR Code Transfer Section */}
+                  {/* Payment Proof / QR Code & Manual Bank Transfer Section */}
                   <div id="booking-field-receipt" className="p-4 sm:p-5 rounded-2xl bg-white/[0.05] border border-white/20 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                       <div className="flex items-center gap-2">
                         <QrCode className="w-5 h-5 text-[#FFE8B8]" />
-                        <span className="text-xs sm:text-sm font-bold text-white">سداد رسوم الحجز عبر رمز QR وإثبات التحويل</span>
+                        <span className="text-xs sm:text-sm font-bold text-white">سداد رسوم الحجز عبر بنك مسقط (مسح ودفع QR أو تحويل بنكي) وإثبات التحويل</span>
                       </div>
                       <span className="text-[11px] text-[#8EA3BF]">
                         المبلغ المطلوب تحويله: <strong className="text-emerald-400 font-mono text-sm">{totalPrice} {activeHall.currency || "ر.ع"}</strong>
@@ -1716,43 +1719,33 @@ export default function BookingPage() {
                     </div>
 
                     <div className="space-y-4 pt-1">
-                      {/* QR Code Transfer Card */}
-                      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-[#0A1628]/80 to-[#060D1A]/90 border border-[#D4AF85]/40 flex flex-col sm:flex-row items-center gap-5">
-                        <div
-                          onClick={() => setSelectedLightboxImage("/payment-qr.jpg")}
-                          className="relative group w-44 sm:w-48 shrink-0 rounded-2xl overflow-hidden bg-white p-2 border-2 border-[#D4AF85]/70 shadow-[0_10px_30px_rgba(0,0,0,0.45)] cursor-pointer hover:scale-[1.02] transition"
-                          title="انقر لتكبير رمز QR"
-                        >
-                          <img
-                            src="/payment-qr.jpg"
-                            alt="رمز QR للتحويل البنكي"
-                            className="w-full aspect-square object-contain rounded-xl"
-                          />
-                          <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1 text-white text-[11px] font-bold">
-                            <Maximize2 className="w-4 h-4 text-[#FFE8B8]" />
-                            <span>تكبير الرمز</span>
+                      {/* Enhanced Bank Muscat QR + Download + Manual Transfer Card */}
+                      <BankMuscatPaymentCard
+                        variant="section"
+                        amountLabel={`${totalPrice} ${activeHall.currency || "ر.ع"}`}
+                        onZoomQr={(src) => setSelectedLightboxImage(src)}
+                        extraContent={
+                          <div className="space-y-2 text-xs text-[#DCE6F2]">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF85]/15 border border-[#D4AF85]/40 text-[#FFE8B8] font-bold text-[11px]">
+                              <QrCode className="w-3.5 h-3.5" />
+                              <span>خطوات إتمام الحجز</span>
+                            </div>
+                            <ol className="space-y-1.5 list-decimal list-inside text-[#DCE6F2] leading-relaxed">
+                              <li>
+                                حوّل مبلغ{" "}
+                                <strong className="text-emerald-400 font-mono">{totalPrice} {activeHall.currency || "ر.ع"}</strong>{" "}
+                                عبر مسح/تحميل رمز <strong className="text-[#FFE8B8]">QR</strong> أو التحويل البنكي اليدوي باستخدام البيانات أعلاه.
+                              </li>
+                              <li>
+                                التقط <strong className="text-white">لقطة شاشة (Screenshot)</strong> لإيصال أو إشعار التحويل البنكي.
+                              </li>
+                              <li>
+                                أرفق صورة الإيصال بالأسفل وأرسل الطلب — سيتم <strong className="text-amber-300">حجز الموعد مؤقتاً (قيد المراجعة)</strong> وإشعار إدارة الجامع للاعتماد.
+                              </li>
+                            </ol>
                           </div>
-                        </div>
-
-                        <div className="flex-1 text-right space-y-2.5 text-xs text-[#DCE6F2]">
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF85]/20 border border-[#D4AF85]/40 text-[#FFE8B8] font-bold text-[11px]">
-                            <QrCode className="w-3.5 h-3.5" />
-                            <span>خطوات إتمام الحجز</span>
-                          </div>
-                          <ol className="space-y-1.5 list-decimal list-inside text-[#DCE6F2] leading-relaxed">
-                            <li>
-                              امسح رمز <strong className="text-[#FFE8B8]">QR</strong> المجاور وقم بتحويل مبلغ{" "}
-                              <strong className="text-emerald-400 font-mono">{totalPrice} {activeHall.currency || "ر.ع"}</strong>.
-                            </li>
-                            <li>
-                              التقط <strong className="text-white">لقطة شاشة (Screenshot)</strong> لإيصال أو إشعار التحويل البنكي.
-                            </li>
-                            <li>
-                              أرفق صورة الإيصال بالأسفل وأرسل الطلب — سيتم <strong className="text-amber-300">حجز الموعد مؤقتاً (قيد المراجعة)</strong> وإشعار إدارة الجامع للاعتماد.
-                            </li>
-                          </ol>
-                        </div>
-                      </div>
+                        }
+                      />
 
                       {/* Upload Box */}
                       <div>
@@ -1888,7 +1881,12 @@ export default function BookingPage() {
             src={selectedLightboxImage}
             alt="صورة مكبرة"
             onClick={(e) => e.stopPropagation()}
-            className="max-w-full max-h-[82vh] rounded-2xl object-contain border border-white/20 shadow-2xl"
+            className={`max-w-full max-h-[82vh] rounded-2xl object-contain border border-white/20 shadow-2xl ${
+              selectedLightboxImage === BANK_MUSCAT_DETAILS.qrImageSrc ||
+              selectedLightboxImage === "/payment-qr.jpg"
+                ? "bg-white p-3"
+                : ""
+            }`}
           />
         </div>
       )}

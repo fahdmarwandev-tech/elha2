@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import AboutMosque from "@/components/AboutMosque";
+import BankMuscatPaymentCard from "@/components/BankMuscatPaymentCard";
 import { getPrayerTimes } from "@/lib/api";
 
 function formatPrayerTime(timeStr: string): string {
@@ -1252,41 +1253,35 @@ export default function Home() {
       {sadaqahQrOpen && (
         <div
           onClick={() => setSadaqahQrOpen(false)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-3xl bg-gradient-to-b from-[#0D1A2D] to-[#060D1A] border border-[#D4AF85]/60 p-6 sm:p-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_30px_rgba(212,175,133,0.2)]"
+            className="relative my-auto w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl bg-gradient-to-b from-[#0D1A2D] to-[#060D1A] border border-[#D4AF85]/60 p-5 sm:p-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_30px_rgba(212,175,133,0.2)]"
           >
             <button
               type="button"
               onClick={() => setSadaqahQrOpen(false)}
               aria-label="إغلاق"
-              className="absolute top-4 left-4 h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+              className="absolute top-4 left-4 h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer z-10"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#0A1628] border border-[#D4AF85]/40 text-[#D4AF85] mb-3">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#0A1628] border border-[#D4AF85]/40 text-[#D4AF85] mb-2.5">
               <HeartHandshake className="w-6 h-6" />
             </div>
 
-            <h3 className="text-xl font-extrabold font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent mb-1">
+            <h3 className="text-xl sm:text-2xl font-extrabold font-aref bg-gradient-to-l from-[#C59B63] via-[#FFE8B8] to-[#D4AF85] bg-clip-text text-transparent mb-1">
               صدقة جارية
             </h3>
-            <p className="text-xs text-[#8EA3BF] mb-4">
-              امسح رمز QR عبر تطبيق البنك للمساهمة في الصدقة الجارية لجامع الحق
+            <p className="text-xs sm:text-sm text-[#8EA3BF] mb-5 max-w-lg mx-auto">
+              ساهم في الصدقة الجارية لجامع الحق عبر المسح الضوئي (Scan &amp; Pay) أو التحويل البنكي المباشر لحساب بنك مسقط
             </p>
 
-            <div className="mx-auto w-72 sm:w-80 max-w-full rounded-2xl bg-white p-3 border-2 border-[#D4AF85]/80 shadow-xl">
-              <img
-                src="/payment-qr.jpg"
-                alt="رمز QR للصدقة الجارية"
-                className="w-full aspect-square object-contain rounded-xl"
-              />
-            </div>
+            <BankMuscatPaymentCard variant="modal" />
 
-            <div className="mt-4 flex flex-col items-center gap-2">
+            <div className="mt-5 pt-4 border-t border-white/10 flex flex-col items-center gap-2">
               <a
                 href="tel:+96899377001"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0A1628] border border-[#1E3A63] hover:border-[#D4AF85]/70 text-xs text-[#FAF7F0] hover:text-[#FFE8B8] transition-colors"
