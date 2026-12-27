@@ -1599,7 +1599,7 @@ export default function AdminBookingsPage() {
                 <div>
                   <label className="block text-xs font-bold text-[#FFE8B8] mb-1.5 flex items-center justify-between">
                     <span>فاصل التجهيز والاستراحة (Buffer Hours) *</span>
-                    <span className="text-[10px] text-[#D4AF85]">تلقائي قبل وبعد الحجز</span>
+                    <span className="text-[10px] text-[#D4AF85]">تلقائي بعد الحجز</span>
                   </label>
                   <input
                     type="number"
@@ -1611,7 +1611,7 @@ export default function AdminBookingsPage() {
                     className="w-full px-4 py-2.5 rounded-xl bg-[#D4AF85]/10 border border-[#D4AF85]/40 text-[#FFF2D2] font-bold text-xs focus:outline-none focus:border-[#FFE8B8] transition"
                   />
                   <p className="text-[10px] text-[#8EA3BF] mt-1">
-                    مثال: إذا كانت القيمة 1 ساعة، فإن حجز من 6 إلى 9 مساءً يمنع أي حجز آخر بين 5-6 م (تجهيز قبلي) وبين 9-10 م (تنظيف واستراحة بعدية).
+                    مثال: إذا كانت القيمة 1 ساعة، فإن حجز من 6 إلى 9 مساءً يخصص الساعة 9-10 م تلقائياً للتجهيز والاستراحة بعد الحجز.
                   </p>
                 </div>
 
@@ -1883,7 +1883,7 @@ export default function AdminBookingsPage() {
                 <div className="flex justify-between border-b border-white/10 pb-2">
                   <span className="text-[#8EA3BF]">فترة التجهيز المطبقة (Buffer):</span>
                   <span className="font-bold text-[#FFE8B8]">
-                    {selectedBookingModal.appliedBufferHours || 1} ساعة قبل وبعد الحجز
+                    {selectedBookingModal.appliedBufferHours ?? 1} ساعة بعد الحجز
                   </span>
                 </div>
                 <div className="flex justify-between border-b border-white/10 pb-2">

@@ -416,12 +416,26 @@ export default function BookingPage() {
     return slots;
   }, [minAllowedStartHour, maxAllowedEndHour, selectedDates, availabilityByIsoDate]);
 
-  // Helper to check if a range [s, e) is completely available
+  const effectiveBufferHours = activeHall.bufferHours ?? 1;
+
+  // Helper to check if a range [s, e) is completely available (including after-only turnaround buffer)
   const isRangeAvailable = (s: number, e: number): boolean => {
     if (s < minAllowedStartHour || e > maxAllowedEndHour || s >= e) return false;
     for (let h = s; h < e; h++) {
       const slot = visibleHourSlots.find((item) => item.hour === h);
       if (!slot || slot.status !== "AVAILABLE") return false;
+    }
+    if (effectiveBufferHours > 0) {
+      const bufferEnd = Math.min(e + effectiveBufferHours, 24);
+      for (let h = e; h < bufferEnd; h++) {
+        for (const sd of selectedDates) {
+          const dayAvail = availabilityByIsoDate.get(sd.iso);
+          const slotObj = dayAvail?.hours?.find((item) => item.hour === h);
+          if (slotObj && (slotObj.status === "BOOKED" || slotObj.status === "PENDING")) {
+            return false;
+          }
+        }
+      }
     }
     return true;
   };
@@ -461,11 +475,20 @@ export default function BookingPage() {
           (h) => h.hour >= AZA_START_HOUR && h.hour < maghribHour
         );
         if (azaHours.length > 0) {
-          // If any hour between Morning and Maghrib is reserved, 3aza is unavailable
+          // If any hour between Morning and Maghrib is reserved, or post-aza buffer collides with a booking, 3aza is unavailable
           const hasConflictInAzaWindow = azaHours.some(
             (h) => h.status !== "AVAILABLE"
           );
-          if (hasConflictInAzaWindow) {
+          const azaBufferEnd = Math.min(maghribHour + effectiveBufferHours, 24);
+          const hasConflictInAzaBuffer =
+            effectiveBufferHours > 0 &&
+            (dayData.hours || []).some(
+              (h) =>
+                h.hour >= maghribHour &&
+                h.hour < azaBufferEnd &&
+                (h.status === "BOOKED" || h.status === "PENDING")
+            );
+          if (hasConflictInAzaWindow || hasConflictInAzaBuffer) {
             return "FULLY_BOOKED";
           }
         }
@@ -481,9 +504,19 @@ export default function BookingPage() {
 
     const relevantHours = dayData.hours || [];
     if (relevantHours.length > 0) {
-      const availCount = relevantHours.filter((h) => h.status === "AVAILABLE").length;
-      if (availCount === 0) return "FULLY_BOOKED";
-      if (availCount < relevantHours.length) return "PARTIALLY_BOOKED";
+      const bookableCount = relevantHours.filter((h) => {
+        if (h.status !== "AVAILABLE") return false;
+        if (effectiveBufferHours <= 0) return true;
+        const bufEnd = Math.min(h.hour + 1 + effectiveBufferHours, 24);
+        return !relevantHours.some(
+          (next) =>
+            next.hour >= h.hour + 1 &&
+            next.hour < bufEnd &&
+            (next.status === "BOOKED" || next.status === "PENDING")
+        );
+      }).length;
+      if (bookableCount === 0) return "FULLY_BOOKED";
+      if (bookableCount < relevantHours.length) return "PARTIALLY_BOOKED";
       return "AVAILABLE";
     }
 
@@ -530,8 +563,8 @@ export default function BookingPage() {
       return;
     }
 
-    // Otherwise find first available slot on that day
-    const firstAvail = visibleHourSlots.find((s) => s.status === "AVAILABLE");
+    // Otherwise find first available slot on that day (respecting after-only buffer)
+    const firstAvail = visibleHourSlots.find((s) => isRangeAvailable(s.hour, s.hour + 1));
     if (firstAvail) {
       const s = firstAvail.hour;
       let e = s + 1;
@@ -541,7 +574,7 @@ export default function BookingPage() {
       setStartHour(s);
       setEndHour(e);
     }
-  }, [bookingType, maghribHour, minAllowedStartHour, maxAllowedEndHour, selectedDay, currentMonth, currentYear, visibleHourSlots]);
+  }, [bookingType, maghribHour, minAllowedStartHour, maxAllowedEndHour, selectedDay, currentMonth, currentYear, visibleHourSlots, effectiveBufferHours]);
 
   // Handle clicking an hour tile in the interactive grid (works just like selecting dates)
   const handleHourTileClick = (clickedHour: number) => {
@@ -558,7 +591,15 @@ export default function BookingPage() {
       return;
     }
 
+    const canEndAtClicked = isRangeAvailable(clickedHour, clickedHour + 1);
+
     if (!isPickingEndHour || clickedHour < startHour) {
+      if (!canEndAtClicked) {
+        setErrorMessage(
+          `لا يمكن اختيار الساعة ${formatShortHour(clickedHour)} لأن الحجز يتطلب ${effectiveBufferHours} ساعة تجهيز بعد انتهائه قبل بدء الحجز التالي.`
+        );
+        return;
+      }
       // First click (or clicked an earlier hour): start a new selection at clickedHour
       setStartHour(clickedHour);
       setEndHour(clickedHour + 1);
@@ -574,15 +615,19 @@ export default function BookingPage() {
       return;
     }
 
-    // clickedHour > startHour: check if all hours in [startHour, clickedHour] are available
+    // clickedHour > startHour: check if all hours in [startHour, clickedHour + 1) and its after-buffer are available
     if (isRangeAvailable(startHour, clickedHour + 1)) {
       setEndHour(clickedHour + 1);
       setIsPickingEndHour(false);
-    } else {
+    } else if (canEndAtClicked) {
       // Blocked slot in between -> start fresh selection at clickedHour
       setStartHour(clickedHour);
       setEndHour(clickedHour + 1);
       setIsPickingEndHour(true);
+    } else {
+      setErrorMessage(
+        `لا يمكن إنهاء الحجز عند الساعة ${formatShortHour(clickedHour + 1)} لأن الحجز يتطلب ${effectiveBufferHours} ساعة تجهيز بعد انتهائه قبل بدء الحجز التالي.`
+      );
     }
   };
 
@@ -892,7 +937,7 @@ export default function BookingPage() {
               <div className="flex justify-between border-b border-white/10 pb-2">
                 <span className="text-[#8EA3BF]">فترة التجهيز المطبقة (Buffer):</span>
                 <span className="font-bold text-[#FFE8B8]">
-                  {confirmedBooking.appliedBufferHours} ساعة مخصصة تلقائياً قبل وبعد الحجز
+                  {confirmedBooking.appliedBufferHours} ساعة مخصصة تلقائياً بعد الحجز
                 </span>
               </div>
               <div className="flex justify-between items-center pt-1 border-b border-white/10 pb-2">
@@ -1695,7 +1740,7 @@ export default function BookingPage() {
                     <div className="flex justify-between">
                       <span>فترة التجهيز المخصصة (Buffer):</span>
                       <span className="font-bold text-[#FFE8B8]">
-                        {activeHall.bufferHours || 1} ساعة قبل وبعد الحجز
+                        {activeHall.bufferHours ?? 1} ساعة بعد الحجز
                       </span>
                     </div>
                     <div className="flex justify-between border-t border-white/10 pt-2">
