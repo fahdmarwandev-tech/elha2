@@ -1107,11 +1107,18 @@ export default function BookingPage() {
                         const isPartiallyBooked = dayStatus === "PARTIALLY_BOOKED";
                         const isDisabled = isPast || isFullyBooked;
 
-                        const selectedIdx = !isDisabled
-                          ? selectedDates.findIndex(
-                              (sd) => sd.year === currentYear && sd.month === currentMonth && sd.day === day
-                            )
-                          : -1;
+                        const selectedStartStatus = getCalendarDayStatus(selectedDay);
+                        const isValidSelectedStart =
+                          selectedDay <= daysInMonth &&
+                          selectedStartStatus !== "PAST" &&
+                          selectedStartStatus !== "FULLY_BOOKED";
+
+                        const selectedIdx =
+                          isValidSelectedStart && (!isDisabled || bookingType === "3aza")
+                            ? selectedDates.findIndex(
+                                (sd) => sd.year === currentYear && sd.month === currentMonth && sd.day === day
+                              )
+                            : -1;
                         const isSelected = selectedIdx !== -1;
 
                         return (
